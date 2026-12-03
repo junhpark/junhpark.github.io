@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d0c0a">
+<title>Test-Mine Tunnel Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm field instrument, few words, numbers first
+   IDEA: a miner's cap-lamp view with a survey plan sheet clipped to the corner
+   PICTURE: the live 3D gallery fills the screen; the plan (minimap) is the second picture
+   COLOUR and TYPE: rock-dark ground, bone-white ink, hi-vis orange for "you are here"; Barlow Condensed numbers, IBM Plex Sans KR text
+   LAYOUT: full-bleed view, readout top-left, plan top-right, tool strip bottom; stacks smaller under 600px */
+:root{color-scheme:dark;--bg:#0d0c0a;--panel:rgba(22,20,17,.86);--line:rgba(236,230,220,.16);--ink:#ece6dc;--dim:#a79f93;--hv:#ff5a1f;--fill:#d23aa0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(6px)}
+#hud{top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));padding:12px 14px;width:min(300px,calc(100vw - 28px))}
+#hud h1{margin:0 0 6px;font:600 20px/1.1 "Barlow Condensed","IBM Plex Sans",sans-serif;letter-spacing:.01em}
+#mode{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--hv);color:#140c07;font:600 13px/1.5 "IBM Plex Sans",sans-serif;vertical-align:2px}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;margin-top:6px}
+.read b{display:block;font:600 22px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--dim)}
+#floorline{margin-top:6px;font-size:13px;color:var(--dim)}
+#mapbox{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));padding:8px;width:min(340px,42vw)}
+#mapbox.big{width:min(1100px,calc(100vw - 28px))}
+#map{display:block;width:100%;height:auto;border-radius:6px;cursor:crosshair;background:#14120f}
+.maphead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 6px;font-size:13px;color:var(--dim)}
+#bar{left:50%;bottom:14px;transform:translateX(-50%);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 28px)}
+button,select{font:600 14px/1 "IBM Plex Sans",sans-serif;color:var(--ink);background:#26221d;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{border-color:rgba(236,230,220,.4)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hv);outline-offset:2px}
+button[aria-pressed=true]{background:var(--hv);color:#140c07;border-color:var(--hv)}
+#fillbtn[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+.small{min-height:30px;padding:0 9px;font-size:13px}
+label.exp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:0 6px}
+input[type=range]{accent-color:var(--hv);width:110px}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,226,180,.10),rgba(13,12,10,.92) 60%);z-index:5}
+#gate .card{width:min(520px,calc(100vw - 32px));padding:26px 26px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+#gate h2{margin:0 0 4px;font:600 36px/1.05 "Barlow Condensed","IBM Plex Sans",sans-serif}
+#gate p{margin:6px 0;color:var(--dim)}
+.prog{height:6px;border-radius:99px;background:#2b2621;overflow:hidden;margin:16px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--hv);transition:width .2s}
+#start{width:100%;margin-top:14px;min-height:48px;font-size:16px;background:var(--hv);color:#140c07;border-color:var(--hv)}
+#start:disabled{opacity:.45;cursor:wait}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:14px;font-size:14px}
+kbd{font:600 13px/1 "Barlow Condensed",sans-serif;background:#2b2621;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;white-space:nowrap}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);font-size:13px;color:var(--dim);background:rgba(13,12,10,.6);padding:4px 10px;border-radius:6px;display:none;white-space:nowrap}
+body.locked #hint{display:block}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(236,230,220,.7);pointer-events:none}
+/* touch game controls */
+#joy{position:fixed;width:136px;height:136px;margin:-68px 0 0 -68px;border-radius:50%;border:2px solid rgba(236,230,220,.4);background:radial-gradient(circle,rgba(22,20,17,.15),rgba(22,20,17,.55));display:none;pointer-events:none;z-index:3}
+#joy.on{display:block}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--hv);box-shadow:0 2px 0 3px rgba(20,12,7,.45),inset 0 -6px 0 rgba(0,0,0,.18)}
+#joy.run{border-color:#ffd166}#joy.run i{background:#ffd166}
+#joyhint{position:fixed;left:calc(26px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:2px dashed rgba(236,230,220,.28);display:none;place-items:center;text-align:center;color:var(--dim);font-size:12px;line-height:1.3;pointer-events:none}
+.touch #joyhint{display:grid}.touch.joying #joyhint{display:none}
+#lookhint{position:fixed;right:calc(120px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));color:var(--dim);font-size:12px;display:none;pointer-events:none}
+.touch #lookhint{display:block}.touch.looked #lookhint{display:none}
+#tbtns{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:10px;align-items:center;z-index:3}
+.touch #tbtns{display:flex}
+.tb{width:66px;height:66px;border-radius:50%;padding:0;font-size:13px;background:rgba(38,34,29,.82);touch-action:none}
+#upbtn,#downbtn{display:none;width:56px;height:56px}.flying #upbtn,.flying #downbtn{display:inline-block}
+#rotate{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:14px;display:none;z-index:4;pointer-events:none;text-align:center}
+#rotate.on{display:block}
+.touchonly{display:none}.touch .touchonly{display:revert}.touch .keys.touchonly{display:grid}.touch .deskonly{display:none}
+.touch #hud{padding:7px 10px;width:auto}.touch #hud h1{font-size:15px;margin:0}.touch .read{grid-template-columns:repeat(3,auto);gap:0 12px;margin-top:3px}
+.touch .read b{font-size:17px}.touch .read span{font-size:11px}.touch #floorline,.touch #hint{display:none!important}
+.touch #mapbox{width:min(230px,30vw);padding:5px}.touch .maphead{display:none}.touch #mapbox.big{width:min(920px,calc(100vw - 28px))}.touch #mapbox.big .maphead{display:flex}
+.touch #bar{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px;gap:3px;flex-wrap:nowrap}.touch #bar button,.touch #bar select{min-height:38px;padding:0 9px;font-size:13px}.touch #bar select{max-width:84px}.touch label.exp{display:none}
+.touch #mapbox.big{width:min(920px,calc(100vw - 28px),calc((100dvh - 64px) * 1.53))}
+.touch #mapbox.big{right:50%;transform:translateX(50%)}
+.touch button,.touch select{-webkit-tap-highlight-color:transparent}.touch .tb:focus,.touch .tb:focus-visible{outline:none}
+.touch .tb[aria-pressed="true"]{background:var(--hv);color:#1a0f08;border-color:transparent}
+#rotate{word-break:keep-all}.touch #mode{display:none}
+@media (orientation:portrait){.touch #bar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px)}.touch #mapbox{top:calc(150px + env(safe-area-inset-top))}}
+.mapopen #bar,.mapopen #joyhint,.mapopen #tbtns,.mapopen #lookhint,.mapopen #hud{display:none!important}
+.legend{display:none;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.legend.on{display:flex}.legend i{width:12px;height:12px;border-radius:3px;background:var(--fill)}
+@media (max-width:600px){
+  #hud{padding:9px 11px;width:200px}#hud h1{font-size:17px}.read b{font-size:18px}#floorline{display:none}
+  #mapbox{width:150px;padding:5px}.maphead span{display:none}
+  #bar{bottom:8px;gap:4px;padding:6px}button,select{min-height:38px;padding:0 9px;font-size:13px}label.exp{display:none}
+}
+@media (max-height:520px){#gate{place-items:start center;overflow-y:auto;padding:12px 0}#gate .card{padding:18px 20px 16px}#gate h2{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.prog i,#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D tunnel view"></canvas>
+<div id="cross"></div>
+
+<section id="hud" class="panel" aria-live="off">
+  <h1>Tunnel Explorer <span id="mode">Walk</span></h1>
+  <div class="read">
+    <div><b id="rx">–</b><span>X (m)</span></div>
+    <div><b id="ry">–</b><span>Y (m)</span></div>
+    <div><b id="rz">–</b><span>Floor (m)</span></div>
+  </div>
+  <div id="floorline">Eye height 1.7 m · heading <span id="rh">–</span></div>
+  <div class="legend" id="legend"><i></i>Gap filled by interpolation (no scan data)</div>
+</section>
+
+<section id="mapbox" class="panel">
+  <div class="maphead"><span><span class="deskonly">Plan · click to go there</span><span class="touchonly">Tap where you want to go</span></span><button class="small" id="bigbtn" aria-pressed="false" title="Enlarge map (M)">Expand</button></div>
+  <canvas id="map" width="680" height="440" aria-label="Plan map"></canvas>
+</section>
+
+<nav id="bar" class="panel" aria-label="Tools">
+  <button id="flybtn" class="deskonly" aria-pressed="false" title="F">Fly</button>
+  <button id="lampbtn" aria-pressed="true" title="L"><span class="deskonly">Headlamp</span><span class="touchonly">Lamp</span></button>
+  <button id="fillbtn" aria-pressed="false" title="H"><span class="deskonly">Show gaps</span><span class="touchonly">Gaps</span></button>
+  <button id="overbtn" class="deskonly" title="O"><span class="deskonly">Overview</span><span class="touchonly">Overview</span></button>
+  <button id="fullbtn" class="touchonly" aria-label="Full screen">⛶</button>
+  <select id="places" aria-label="Go to a place"></select>
+  <label class="exp">Brightness <input id="exp" type="range" min="0.4" max="4" step="0.05" value="1.6"></label>
+</nav>
+
+<div id="joy" aria-hidden="true"><i></i></div>
+<div id="joyhint" aria-hidden="true">Left thumb<br>to move</div>
+<div id="lookhint" aria-hidden="true">Drag on the right to look around</div>
+<div id="rotate">Turn your phone sideways for a wider view</div>
+<div id="toast" role="status"></div>
+<div id="hint">Mouse locked · press <kbd>Esc</kbd> to use the map and buttons</div>
+
+<div id="gate">
+  <div class="card">
+    <h2>Test-Mine Tunnel Explorer</h2>
+    <p>Walk inside a 3D model built from a scan of Korea’s smart-mining test-mine tunnels. Where the scanner saw nothing, the floor, walls and roof were filled in by interpolation; turn on ‘Gaps’ to see them.</p>
+    <div class="prog"><i id="pbar"></i></div>
+    <p id="pmsg">Loading the model…</p>
+    <div class="keys touchonly">
+      <kbd>Left thumb</kbd><span>A joystick appears where you touch. Push further to go faster</span>
+      <kbd>Right thumb</kbd><span>Drag the screen to look around (both thumbs at once is fine)</span>
+      <kbd>Map</kbd><span>Tap the map at the top right to enlarge it, then tap where you want to go</span>
+    </div>
+    <div class="keys deskonly">
+      <kbd>W A S D</kbd><span>Move (arrow keys work too), <kbd>Shift</kbd> to run</span>
+      <kbd>Mouse</kbd><span>Look around: click the view to lock the mouse, <kbd>Esc</kbd> to release</span>
+      <kbd>F</kbd><span>Walk ↔ fly (<kbd>E</kbd>/<kbd>Space</kbd> up, <kbd>Q</kbd> down)</span>
+      <kbd>M</kbd><span>Enlarge the map · click the map to go to that spot</span>
+      <kbd>L H O R</kbd><span>Headlamp · gaps · overview · back to start</span>
+    </div>
+    <button id="start" disabled>Loading…</button>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}</script>
+<script type="module">
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshBVH } from 'three-mesh-bvh';
+{
+const CFG = {"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}]};
+const MODEL_URL = 'model.glb';
+const MODEL_URL_M = 'model_mobile.glb';
+const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, FLY = 14;
+const $ = s => document.querySelector(s);
+const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
+const isTouch = matchMedia('(pointer:coarse)').matches || (('ontouchstart' in window) && Math.min(innerWidth, innerHeight) < 900);
+if (isTouch) document.body.classList.add('touch');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.25 : 1.5));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.6;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d0c0a);
+scene.fog = new THREE.FogExp2(0x0d0c0a, 0.016);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 3000); camera.rotation.order = 'YXZ'; scene.add(camera);
+const hemi = new THREE.HemisphereLight(0xefe6d8, 0x4a4238, 2.6); scene.add(hemi);
+const lamp = new THREE.SpotLight(0xfff0d6, 3.2, 0, 0.8, 0.65, 0); lamp.position.set(0.2, -0.15, 0); camera.add(lamp);
+lamp.target.position.set(0, -0.2, -1); camera.add(lamp.target);
+const glow = new THREE.PointLight(0xffe6c4, 0.9, 0, 0); camera.add(glow);
+
+const toThree = (x, y, z) => new THREE.Vector3(x, z, -y);
+const colliders = []; let fillMats = [];
+const pos = new THREE.Vector3(), lastSafe = new THREE.Vector3();
+let yaw = 0, pitch = 0, vy = 0, fly = false, started = false, locked = false, safeT = 0;
+const keys = {}, inp = { x: 0, y: 0 }, trail = [];
+const DOWN = new THREE.Vector3(0, -1, 0), ray = new THREE.Ray(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
+function hitFirst(o, d, far) {
+  ray.origin.copy(o); ray.direction.copy(d); let best = null;
+  for (const b of colliders) { const h = b.raycastFirst(ray, THREE.DoubleSide, 0, far); if (h && h.distance <= far && (!best || h.distance < best.distance)) best = h; }
+  return best;
+}
+function floorBelow(X, Z, fromY) {
+  ray.origin.set(X, fromY, Z); ray.direction.copy(DOWN); let hits = [];
+  for (const b of colliders) hits = hits.concat(b.raycast(ray, THREE.DoubleSide, 0, 400));
+  hits.sort((a, b) => a.distance - b.distance);
+  const h = hits.find(h => h.face.normal.y > 0.35);
+  return h ? fromY - h.distance : null;
+}
+function placeAt(X, Z, floorY, headingDeg) {
+  pos.set(X, floorY + EYE, Z); vy = 0; lastSafe.copy(pos);
+  if (headingDeg !== undefined) yaw = -headingDeg * Math.PI / 180;
+  pitch = 0;
+  setFly(false);
+}
+function setFly(on) {
+  fly = on; $('#flybtn').setAttribute('aria-pressed', on); $('#mode').textContent = on ? 'Fly' : 'Walk'; document.body.classList.toggle('flying', on);
+  scene.fog.density = on ? 0.0012 : 0.012; hemi.intensity = on ? 4.2 : 2.6;
+}
+
+/* ---------- loading ---------- */
+const mapImg = new Image();
+{ const mm = document.getElementById('minimap-b64'); if (mm) mapImg.src = 'data:image/jpeg;base64,' + mm.textContent.trim(); else fetch('minimap.jpg').then(r => r.blob()).then(b => { mapImg.src = URL.createObjectURL(b); }).catch(() => {}); }
+mapImg.onload = drawMap;
+function loadModel(onLoad, onProgress, onError) {
+  const el = document.getElementById('model-b64');
+  if (!el) { new GLTFLoader().load(isTouch && MODEL_URL_M ? MODEL_URL_M : MODEL_URL, onLoad, onProgress, onError); return; }
+  setTimeout(() => {
+    try {
+      const b64 = el.textContent.replace(/\s+/g, ''); const out = new Uint8Array(Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0));
+      const CH = 4 * 1024 * 1024; let o = 0;
+      for (let i = 0; i < b64.length; i += CH) { const bin = atob(b64.slice(i, i + CH)); for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j); onProgress({ loaded: i, total: b64.length }); }
+      new GLTFLoader().parse(out.buffer, '', onLoad, onError);
+    } catch (e) { onError(e); }
+  }, 50);
+}
+loadModel(gltf => {
+  $('#pmsg').textContent = 'Preparing the tunnel walls…';
+  setTimeout(() => {
+    gltf.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
+      o.material = mat; if (isFill) fillMats.push(mat);
+      o.geometry.boundsTree = new MeshBVH(o.geometry); colliders.push(o.geometry.boundsTree);
+    });
+    scene.add(gltf.scene);
+    const p = CFG.places[0]; placeAt(p.x, -p.y, p.floor, p.heading);
+    $('#pbar').style.width = '100%'; $('#pmsg').textContent = isTouch ? 'Ready · hold your phone sideways for the best view.' : 'Ready · after starting, click the view to lock the mouse.';
+    const s = $('#start'); s.disabled = false; s.textContent = 'Start exploring';
+  }, 30);
+}, e => { if (e.total) $('#pbar').style.width = (e.loaded / e.total * 92).toFixed(1) + '%'; },
+  err => { $('#pmsg').textContent = 'Could not load the model: ' + (err && err.message || err); });
+
+$('#places').innerHTML = '<option value="">' + (isTouch ? 'Places' : 'Go to a place…') + '</option>' + CFG.places.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+$('#places').addEventListener('change', e => { const p = CFG.places[+e.target.value]; if (p) { placeAt(p.x, -p.y, p.floor, p.heading); toast(p.name); } e.target.value = ''; canvas.focus(); });
+
+/* ---------- input ---------- */
+function tryLock() { if (isTouch) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+function goFull() {
+  try {
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const p = req && req.call(el);
+    const lockO = () => { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => {}); } catch (_) {} };
+    if (p && p.then) p.then(lockO).catch(() => {}); else lockO();
+  } catch (_) {}
+}
+function checkOrient() { $('#rotate').classList.toggle('on', isTouch && started && innerHeight > innerWidth * 1.1); }
+$('#start').addEventListener('click', () => { started = true; $('#gate').style.display = 'none'; canvas.focus(); if (isTouch) { goFull(); setTimeout(checkOrient, 600); } else tryLock(); });
+canvas.addEventListener('click', () => { if (started && !locked) tryLock(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked); });
+const look = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * k)); };
+document.addEventListener('mousemove', e => { if (locked) look(e.movementX, e.movementY, 0.0022); });
+let drag = null, stick = null, runToggle = false, autoRun = false, upHeld = false, downHeld = false, bumpT = 0;
+const JR = 62, joy = $('#joy'), knob = $('#joy i');
+canvas.addEventListener('pointerdown', e => {
+  if (!started || locked) return;
+  if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !stick) {
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.classList.add('on'); document.body.classList.add('joying');
+  } else if (!drag) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (e.pointerType === 'touch') document.body.classList.add('looked'); }
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, e.pointerType === 'touch' ? 0.0058 : 0.004); drag.x = e.clientX; drag.y = e.clientY; }
+  if (stick && e.pointerId === stick.id) {
+    let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy);
+    if (d > JR) { dx *= JR / d; dy *= JR / d; }
+    const m = Math.min(1, d / JR), k = m < 0.12 ? 0 : (m - 0.12) / 0.88 / Math.max(m, 1e-6);
+    inp.x = dx / JR * k; inp.y = -dy / JR * k;
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+  }
+});
+const endPtr = e => {
+  if (drag && e.pointerId === drag.id) drag = null;
+  if (stick && e.pointerId === stick.id) { stick = null; inp.x = inp.y = 0; joy.classList.remove('on'); knob.style.transform = ''; document.body.classList.remove('joying'); }
+};
+$('#fullbtn').addEventListener('click', goFull);
+addEventListener('resize', checkOrient);
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+const actions = { KeyF: () => { if (!isTouch) setFly(!fly); }, KeyL: toggleLamp, KeyH: toggleFill, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = CFG.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true; if (!e.repeat && actions[e.code] && started) actions[e.code]();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+function toggleLamp() { lamp.visible = glow.visible = !lamp.visible; $('#lampbtn').setAttribute('aria-pressed', lamp.visible); }
+function toggleFill() { const on = $('#fillbtn').getAttribute('aria-pressed') !== 'true'; $('#fillbtn').setAttribute('aria-pressed', on); $('#legend').classList.toggle('on', on); for (const m of fillMats) m.emissiveIntensity = on ? 0.55 : 0; }
+function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); $('#bigbtn').textContent = on ? 'Shrink' : 'Expand'; }
+function overview() {
+  const b = CFG.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
+  setFly(true); pos.copy(toThree(cx, cy - 115, b.max[2] + 120)); yaw = 0; pitch = -0.8; toast('Overview · fly mode');
+}
+$('#flybtn').onclick = () => setFly(!fly); $('#lampbtn').onclick = toggleLamp; $('#fillbtn').onclick = toggleFill;
+$('#overbtn').onclick = overview; $('#bigbtn').onclick = toggleBig;
+$('#exp').oninput = e => { renderer.toneMappingExposure = +e.target.value; };
+mapC.addEventListener('click', e => {
+  if (!colliders.length) return;
+  if (isTouch && !$('#mapbox').classList.contains('big')) { toggleBig(); return; }
+  const r = mapC.getBoundingClientRect(), M = CFG.map;
+  const x = M.x0 + (e.clientX - r.left) / r.width * (M.x1 - M.x0), y = M.y1 - (e.clientY - r.top) / r.height * (M.y1 - M.y0);
+  const f = floorBelow(x, -y, CFG.bounds.max[2] + 10);
+  if (f === null) { toast('No floor at that spot'); return; }
+  placeAt(x, -y, f); toast(`Moved to X ${x.toFixed(1)}, Y ${y.toFixed(1)}`);
+  if (isTouch) toggleBig();
+});
+
+/* ---------- movement ---------- */
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), nrm = new THREE.Vector3();
+const RING = [...Array(8)].map((_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4)));
+function readKeys() {
+  let x = 0, y = 0;
+  if (keys.KeyW || keys.ArrowUp) y += 1; if (keys.KeyS || keys.ArrowDown) y -= 1;
+  if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyA || keys.ArrowLeft) x -= 1;
+  return stick ? { x: inp.x, y: inp.y } : { x, y };
+}
+function update(dt) {
+  const k = readKeys(), run = keys.ShiftLeft || keys.ShiftRight || isTouch;  // phone: run speed by default (joystick is analog)
+  fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  if (fly) {
+    const f3 = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+    mv.set(0, 0, 0).addScaledVector(f3, k.y).addScaledVector(right, k.x);
+    if (keys.KeyE || keys.Space || upHeld) mv.y += 1; if (keys.KeyQ || keys.KeyC || downHeld) mv.y -= 1;
+    if (mv.lengthSq() > 1) mv.normalize(); pos.addScaledVector(mv, FLY * (run ? 3 : 1) * dt); return;
+  }
+  mv.set(0, 0, 0).addScaledVector(fwd, k.y).addScaledVector(right, k.x);
+  if (mv.lengthSq() > 1) mv.normalize(); mv.multiplyScalar((run ? RUN : WALK) * dt);
+  const feet = pos.y - EYE;
+  for (let it = 0; it < 3 && mv.lengthSq() > 1e-10; it++) {
+    const len = mv.length(); _d.copy(mv).divideScalar(len); let hit = null;
+    for (const h of [STEP + 0.05, 1.0, 1.6]) { _o.set(pos.x, feet + h, pos.z); const t = hitFirst(_o, _d, len + RAD); if (t && (!hit || t.distance < hit.distance)) hit = t; }
+    if (!hit) { pos.add(mv); break; }
+    const adv = Math.max(0, hit.distance - RAD); pos.addScaledVector(_d, adv);
+    if (isTouch && it === 0 && adv < len * 0.3 && performance.now() - bumpT > 600) { bumpT = performance.now(); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }
+    nrm.copy(hit.face.normal); nrm.y = 0; if (nrm.lengthSq() < 1e-6) break; nrm.normalize(); if (nrm.dot(_d) > 0) nrm.negate();
+    mv.copy(_d).multiplyScalar(len - adv); mv.addScaledVector(nrm, -mv.dot(nrm));
+  }
+  for (const r of RING) { _o.set(pos.x, feet + 1.0, pos.z); const t = hitFirst(_o, r, RAD); if (t) pos.addScaledVector(r, -(RAD - t.distance)); }
+  _o.copy(pos); const g = hitFirst(_o, DOWN, EYE + 40);
+  let grounded = false;
+  if (g) {
+    const target = pos.y - g.distance + EYE;
+    if (target >= pos.y - 0.03) { pos.y += (target - pos.y) * Math.min(1, dt * 12); vy = 0; grounded = true; }
+    else { vy -= 9.8 * dt; pos.y += vy * dt; if (pos.y <= target) { pos.y = target; vy = 0; grounded = true; } }
+  } else { vy -= 9.8 * dt; pos.y += vy * dt; }
+  safeT = grounded ? safeT + dt : 0; if (safeT > 0.6) lastSafe.copy(pos);
+  if (pos.y < CFG.bounds.min[2] - 25) { pos.copy(lastSafe); vy = 0; toast('You fell through a gap: back to your last position'); }
+}
+
+/* ---------- minimap ---------- */
+function drawMap() {
+  const M = CFG.map, w = mapC.width, h = mapC.height;
+  mctx.fillStyle = '#14120f'; mctx.fillRect(0, 0, w, h);
+  if (mapImg.complete && mapImg.naturalWidth) mctx.drawImage(mapImg, 0, 0, w, h);
+  const P = (X, Z) => [(X - M.x0) / (M.x1 - M.x0) * w, (M.y1 + Z) / (M.y1 - M.y0) * h];
+  if (trail.length > 1) {
+    mctx.strokeStyle = 'rgba(255,90,31,.55)'; mctx.lineWidth = Math.max(1.5, w / 400); mctx.beginPath();
+    trail.forEach((t, i) => { const [a, b] = P(t[0], t[1]); i ? mctx.lineTo(a, b) : mctx.moveTo(a, b); }); mctx.stroke();
+  }
+  if (!colliders.length) return;
+  const [px, py] = P(pos.x, pos.z), ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), R = Math.max(26, w / 14), s = Math.max(5, w / 110);
+  const g = mctx.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, 'rgba(255,224,170,.55)'); g.addColorStop(1, 'rgba(255,224,170,0)');
+  mctx.fillStyle = g; mctx.beginPath(); mctx.moveTo(px, py); mctx.arc(px, py, R, ang - 0.6, ang + 0.6); mctx.closePath(); mctx.fill();
+  mctx.fillStyle = '#ff5a1f'; mctx.strokeStyle = '#140c07'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(px, py, s, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+}
+function sizeMap() {
+  const r = mapC.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), w = Math.round(r.width * dpr);
+  mapC.width = w; mapC.height = Math.round(w * CFG.map.h / CFG.map.w); drawMap();
+}
+const roMap = new ResizeObserver(sizeMap); roMap.observe(mapC);
+
+/* ---------- loop ---------- */
+function sizeView() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', sizeView); sizeView();
+const clock = new THREE.Clock(); let hudT = 0, mapT = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (started && colliders.length) {
+    update(dt);
+    const last = trail[trail.length - 1];
+    if (!fly && (!last || Math.hypot(pos.x - last[0], pos.z - last[1]) > 0.6)) { trail.push([pos.x, pos.z]); if (trail.length > 5000) trail.shift(); }
+  }
+  camera.position.copy(pos); camera.rotation.set(pitch, yaw, 0);
+  renderer.render(scene, camera);
+  hudT += dt; mapT += dt;
+  if (hudT > 0.1 && colliders.length) {
+    hudT = 0; $('#rx').textContent = pos.x.toFixed(1); $('#ry').textContent = (-pos.z).toFixed(1);
+    $('#rz').textContent = fly ? '—' : (pos.y - EYE).toFixed(1);
+    const hd = ((-yaw * 180 / Math.PI) % 360 + 360) % 360; $('#rh').textContent = Math.round(hd) + '°';
+  }
+  if (mapT > 0.08) { mapT = 0; drawMap(); }
+});
+}
+
+</script>
+</body>
+</html>
