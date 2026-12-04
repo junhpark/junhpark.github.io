@@ -35,7 +35,7 @@ button,select{font:600 14px/1 "IBM Plex Sans",sans-serif;color:var(--ink);backgr
 button:hover,select:hover{border-color:rgba(236,230,220,.4)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hv);outline-offset:2px}
 button[aria-pressed=true]{background:var(--hv);color:#140c07;border-color:var(--hv)}
-#fillbtn[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+#fullbtn{display:inline-flex;align-items:center;gap:7px}#fullbtn svg{width:17px;height:17px;flex:none}#fullbtn[aria-pressed=true]{background:#26221d;color:var(--ink);border-color:var(--line)}
 .small{min-height:30px;padding:0 9px;font-size:13px}
 label.exp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:0 6px}
 input[type=range]{accent-color:var(--hv);width:110px}
@@ -104,7 +104,6 @@ body.locked #hint{display:block}
     <div><b id="rz">–</b><span>Floor (m)</span></div>
   </div>
   <div id="floorline">Eye height 1.7 m · heading <span id="rh">–</span></div>
-  <div class="legend" id="legend"><i></i>Gap filled by interpolation (no scan data)</div>
 </section>
 
 <section id="mapbox" class="panel">
@@ -113,13 +112,8 @@ body.locked #hint{display:block}
 </section>
 
 <nav id="bar" class="panel" aria-label="Tools">
-  <button id="flybtn" class="deskonly" aria-pressed="false" title="F">Fly</button>
-  <button id="lampbtn" aria-pressed="true" title="L"><span class="deskonly">Headlamp</span><span class="touchonly">Lamp</span></button>
-  <button id="fillbtn" aria-pressed="false" title="H"><span class="deskonly">Show gaps</span><span class="touchonly">Gaps</span></button>
-  <button id="overbtn" class="deskonly" title="O"><span class="deskonly">Overview</span><span class="touchonly">Overview</span></button>
-  <button id="fullbtn" class="touchonly" aria-label="Full screen">⛶</button>
+  <button id="fullbtn" aria-pressed="false" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fslabel">Full screen</span></button>
   <select id="places" aria-label="Go to a place"></select>
-  <label class="exp">Brightness <input id="exp" type="range" min="0.4" max="4" step="0.05" value="1.6"></label>
 </nav>
 
 <div id="joy" aria-hidden="true"><i></i></div>
@@ -132,20 +126,21 @@ body.locked #hint{display:block}
 <div id="gate">
   <div class="card">
     <h2>Test-Mine Tunnel Explorer</h2>
-    <p>Walk inside a 3D model built from a scan of Korea’s smart-mining test-mine tunnels. Where the scanner saw nothing, the floor, walls and roof were filled in by interpolation; turn on ‘Gaps’ to see them.</p>
+    <p>Walk inside a 3D model built from a scan of Korea’s smart-mining test-mine tunnels.</p>
     <div class="prog"><i id="pbar"></i></div>
     <p id="pmsg">Loading the model…</p>
     <div class="keys touchonly">
       <kbd>Left thumb</kbd><span>A joystick appears where you touch. Push further to go faster</span>
       <kbd>Right thumb</kbd><span>Drag the screen to look around (both thumbs at once is fine)</span>
       <kbd>Map</kbd><span>Tap the map at the top right to enlarge it, then tap where you want to go</span>
+      <kbd>Full screen</kbd><span>Tap the button at the top for a bigger view</span>
     </div>
     <div class="keys deskonly">
       <kbd>W A S D</kbd><span>Move (arrow keys work too), <kbd>Shift</kbd> to run</span>
       <kbd>Mouse</kbd><span>Look around: click the view to lock the mouse, <kbd>Esc</kbd> to release</span>
       <kbd>F</kbd><span>Walk ↔ fly (<kbd>E</kbd>/<kbd>Space</kbd> up, <kbd>Q</kbd> down)</span>
       <kbd>M</kbd><span>Enlarge the map · click the map to go to that spot</span>
-      <kbd>L H O R</kbd><span>Headlamp · gaps · overview · back to start</span>
+      <kbd>O R</kbd><span>View from above · back to start</span>
     </div>
     <button id="start" disabled>Loading…</button>
   </div>
@@ -205,7 +200,7 @@ function placeAt(X, Z, floorY, headingDeg) {
   setFly(false);
 }
 function setFly(on) {
-  fly = on; $('#flybtn').setAttribute('aria-pressed', on); $('#mode').textContent = on ? 'Fly' : 'Walk'; document.body.classList.toggle('flying', on);
+  fly = on; $('#mode').textContent = on ? 'Fly' : 'Walk'; document.body.classList.toggle('flying', on);
   scene.fog.density = on ? 0.0012 : 0.012; hemi.intensity = on ? 4.2 : 2.6;
 }
 
@@ -286,10 +281,20 @@ const endPtr = e => {
   if (drag && e.pointerId === drag.id) drag = null;
   if (stick && e.pointerId === stick.id) { stick = null; inp.x = inp.y = 0; joy.classList.remove('on'); knob.style.transform = ''; document.body.classList.remove('joying'); }
 };
-$('#fullbtn').addEventListener('click', goFull);
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function canFull() { const el = document.documentElement; return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (el.requestFullscreen || el.webkitRequestFullscreen)); }
+function toggleFull() {
+  if (isFull()) { const x = document.exitFullscreen || document.webkitExitFullscreen; try { x && x.call(document); } catch (_) {} }
+  else if (canFull()) goFull();
+  else toast('This browser cannot go full screen (iPhone Safari). Turn your phone sideways for more room.');
+  canvas.focus();
+}
+function updFull() { const on = isFull(); $('#fullbtn').setAttribute('aria-pressed', on); $('#fslabel').textContent = on ? 'Exit full screen' : 'Full screen'; }
+$('#fullbtn').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', updFull); document.addEventListener('webkitfullscreenchange', updFull);
 addEventListener('resize', checkOrient);
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-const actions = { KeyF: () => { if (!isTouch) setFly(!fly); }, KeyL: toggleLamp, KeyH: toggleFill, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = CFG.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
+const actions = { KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = CFG.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -298,16 +303,12 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-function toggleLamp() { lamp.visible = glow.visible = !lamp.visible; $('#lampbtn').setAttribute('aria-pressed', lamp.visible); }
-function toggleFill() { const on = $('#fillbtn').getAttribute('aria-pressed') !== 'true'; $('#fillbtn').setAttribute('aria-pressed', on); $('#legend').classList.toggle('on', on); for (const m of fillMats) m.emissiveIntensity = on ? 0.55 : 0; }
 function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); $('#bigbtn').textContent = on ? 'Shrink' : 'Expand'; }
 function overview() {
   const b = CFG.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
   setFly(true); pos.copy(toThree(cx, cy - 115, b.max[2] + 120)); yaw = 0; pitch = -0.8; toast('Overview · fly mode');
 }
-$('#flybtn').onclick = () => setFly(!fly); $('#lampbtn').onclick = toggleLamp; $('#fillbtn').onclick = toggleFill;
-$('#overbtn').onclick = overview; $('#bigbtn').onclick = toggleBig;
-$('#exp').oninput = e => { renderer.toneMappingExposure = +e.target.value; };
+$('#bigbtn').onclick = toggleBig;
 mapC.addEventListener('click', e => {
   if (!colliders.length) return;
   if (isTouch && !$('#mapbox').classList.contains('big')) { toggleBig(); return; }
