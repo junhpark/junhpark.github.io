@@ -26,8 +26,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 .read b{display:block;font:600 22px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .read span{font-size:13px;color:var(--dim)}
 #floorline{margin-top:6px;font-size:13px;color:var(--dim)}
-#mapbox{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));padding:8px;width:min(340px,42vw)}
-#mapbox.big{width:min(1100px,calc(100vw - 28px))}
+#mapbox{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));padding:8px;width:min(340px,42vw,calc(48vh * var(--ar,1.5)))}
+#mapbox.big{top:calc(64px + env(safe-area-inset-top));width:min(1100px,calc(100vw - 28px),calc((100vh - 130px) * var(--ar,1.5)))}
 #map{display:block;width:100%;height:auto;border-radius:6px;cursor:crosshair;background:#14120f}
 .maphead{display:none;justify-content:flex-end;margin:0 2px 6px}#mapbox.big .maphead{display:flex}
 #bar{left:50%;bottom:14px;transform:translateX(-50%);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 28px)}
@@ -49,7 +49,7 @@ input[type=range]{accent-color:var(--hv);width:110px}
 #start:disabled{opacity:.45;cursor:wait}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:14px;font-size:14px}
 kbd{font:600 13px/1 "Barlow Condensed",sans-serif;background:#2b2621;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;white-space:nowrap}
-#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
 #toast.on{opacity:1}
 #hint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);font-size:13px;color:var(--dim);background:rgba(13,12,10,.6);padding:4px 10px;border-radius:6px;display:none;white-space:nowrap}
 body.locked #hint{display:block}
@@ -72,14 +72,15 @@ body.locked #hint{display:block}
 .touchonly{display:none}.touch .touchonly{display:revert}.touch .keys.touchonly{display:grid}.touch .deskonly{display:none}
 .touch #hud{padding:5px 5px 5px 12px;gap:10px}.touch #hud h1{font-size:18px}.touch #fullbtn{min-height:36px;padding:0 10px;font-size:13px}.touch .read{grid-template-columns:repeat(3,auto);gap:0 12px;margin-top:3px}
 .touch .read b{font-size:17px}.touch .read span{font-size:11px}.touch #floorline,.touch #hint{display:none!important}
-.touch #mapbox{width:min(230px,30vw);padding:5px}.touch .maphead{display:none}.touch #mapbox.big{width:min(920px,calc(100vw - 28px))}.touch #mapbox.big .maphead{display:flex}
+.touch #mapbox{width:min(230px,30vw,calc(46vh * var(--ar,1.5)));padding:5px}.touch .maphead{display:none}.touch #mapbox.big{width:min(920px,calc(100vw - 28px))}.touch #mapbox.big .maphead{display:flex}
 .touch #bar{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px;gap:3px;flex-wrap:nowrap}.touch #bar button,.touch #bar select{min-height:38px;padding:0 9px;font-size:13px}.touch #bar select{max-width:84px}.touch label.exp{display:none}
-.touch #mapbox.big{width:min(920px,calc(100vw - 28px),calc((100dvh - 64px) * 1.53))}
-.touch #mapbox.big{right:50%;transform:translateX(50%)}
+.touch #mapbox.big{width:min(920px,calc(100vw - 28px),calc((100dvh - 64px) * var(--ar,1.5)))}
+.touch #mapbox.big{right:50%;transform:translateX(50%);top:calc(14px + env(safe-area-inset-top))}
 .touch button,.touch select{-webkit-tap-highlight-color:transparent}.touch .tb:focus,.touch .tb:focus-visible{outline:none}
 .touch .tb[aria-pressed="true"]{background:var(--hv);color:#1a0f08;border-color:transparent}
 #rotate{word-break:keep-all}.touch #mode{display:none}
-@media (orientation:portrait){.touch #bar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px)}.touch #mapbox{top:calc(72px + env(safe-area-inset-top))}}
+@media (orientation:portrait){.touch #bar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px)}.touch #mapbox{top:calc(120px + env(safe-area-inset-top))}}
+.touch #toast{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}
 .mapopen #bar,.mapopen #joyhint,.mapopen #tbtns,.mapopen #lookhint,.mapopen #hud{display:none!important}
 .legend{display:none;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
 .legend.on{display:flex}.legend i{width:12px;height:12px;border-radius:3px;background:var(--fill)}
@@ -88,8 +89,22 @@ body.locked #hint{display:block}
   #mapbox{width:150px;padding:5px}
   #bar{bottom:8px;gap:4px;padding:6px}button,select{min-height:38px;padding:0 9px;font-size:13px}label.exp{display:none}
 }
-@media (max-height:520px){#gate{place-items:start center;overflow-y:auto;padding:12px 0}#gate .card{padding:18px 20px 16px}#gate h2{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.prog i,#toast{transition:none}}
+
+/* zone switch: top centre on desktop, under the title on phones */
+#zones{top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px;display:flex;gap:4px;z-index:4}
+#zones button,.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;font-size:15px}
+#zones small,.seg small{font-weight:400;font-size:12px;opacity:.75}
+#zones button[aria-pressed=true] small,.seg button[aria-pressed=true] small{opacity:.85}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.seg button{justify-content:center;min-height:44px}
+.nofill #fillbtn,.nofill #legend{display:none!important}
+#zload{left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 18px;width:min(320px,calc(100vw - 40px));display:none;z-index:6;text-align:center}
+#zload.on{display:block}#zload b{font:600 22px/1.1 "Barlow Condensed","IBM Plex Sans",sans-serif}#zload span{font-size:13px;color:var(--dim)}#zload .prog{margin:12px 0 6px}
+.touch #zones{top:calc(68px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));transform:none;padding:3px;gap:3px}
+.mapopen #zones{display:none!important}
+.touch #zones button{min-height:34px;padding:0 10px;font-size:13px;gap:4px}.touch #zones small{font-size:11px}
+#gate .card{max-height:calc(100dvh - 20px);overflow:auto}
+.touch #gate .card{padding:16px 18px}.touch #gate h2{font-size:26px}.touch #gate .keys{margin-top:8px;font-size:13px}.touch .seg{margin-top:8px}.touch .seg button{min-height:40px}
 </style>
 </head>
 <body>
@@ -106,26 +121,38 @@ body.locked #hint{display:block}
   <canvas id="map" width="680" height="440" aria-label="Map: tap a tunnel to go there"></canvas>
 </section>
 
+<div id="zones" class="panel" role="group" aria-label="Choose a zone">
+  <button data-z="A" aria-pressed="false" title="1">Zone A<small>Entrance</small></button>
+  <button data-z="B" aria-pressed="false" title="2">Zone B<small>Level 220</small></button>
+</div>
+
 <div id="joy" aria-hidden="true"><i></i></div>
 <div id="joyhint" aria-hidden="true">Left thumb<br>to move</div>
 <div id="lookhint" aria-hidden="true">Drag on the right to look around</div>
 <div id="rotate">Turn your phone sideways for a wider view</div>
 <div id="toast" role="status"></div>
+<div id="zload" class="panel" role="status"><b id="zltitle">Loading</b><div class="prog"><i id="zlbar"></i></div><span id="zlmsg"></span></div>
 <div id="hint">Mouse locked · press <kbd>Esc</kbd> to use the map and buttons</div>
 
 <div id="gate">
   <div class="card">
     <h2>Mine Explorer</h2>
-    <p>Walk inside a 3D model built from a scan of Korea’s smart-mining test-mine tunnels.</p>
+    <p>Walk through 3D scans of Korea’s smart-mining test-mine tunnels. Pick a zone to start; you can switch between Zone A and Zone B at any time with the zone buttons.</p>
+    <div id="gzones" class="seg" role="group" aria-label="Starting zone">
+      <button data-z="A" aria-pressed="false">Zone A<small>Entrance</small></button>
+      <button data-z="B" aria-pressed="false">Zone B<small>Level 220</small></button>
+    </div>
     <div class="prog"><i id="pbar"></i></div>
     <p id="pmsg">Loading the model…</p>
     <div class="keys touchonly">
       <kbd>Left thumb</kbd><span>A joystick appears where you touch. Push further to go faster</span>
       <kbd>Right thumb</kbd><span>Drag the screen to look around (both thumbs at once is fine)</span>
       <kbd>Map</kbd><span>Tap the map at the top right to enlarge it, then tap where you want to go</span>
+      <kbd>Zones</kbd><span>Switch between Zone A and Zone B with the buttons at the top left</span>
       <kbd>Full screen</kbd><span>Tap the button next to the title for a bigger view</span>
     </div>
     <div class="keys deskonly">
+      <kbd>1 2</kbd><span>Switch to Zone A · Zone B</span>
       <kbd>W A S D</kbd><span>Move (arrow keys work too), <kbd>Shift</kbd> to run</span>
       <kbd>Mouse</kbd><span>Look around: click the view to lock the mouse, <kbd>Esc</kbd> to release</span>
       <kbd>F</kbd><span>Walk ↔ fly (<kbd>E</kbd>/<kbd>Space</kbd> up, <kbd>Q</kbd> down)</span>
@@ -143,9 +170,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 {
-const CFG = {"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}]};
-const MODEL_URL = 'model.glb';
-const MODEL_URL_M = 'model_mobile.glb';
+const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.923,"x1":160.921,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.92,30.92,16.2]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.93,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":0.92,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA2.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb"},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb"}}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
 const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, FLY = 14;
 const $ = s => document.querySelector(s);
 const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
@@ -164,10 +189,11 @@ lamp.target.position.set(0, -0.2, -1); camera.add(lamp.target);
 const glow = new THREE.PointLight(0xffe6c4, 0.9, 0, 0); camera.add(glow);
 
 const toThree = (x, y, z) => new THREE.Vector3(x, z, -y);
-const colliders = []; let fillMats = [];
+let colliders = [], fillMats = [], ZK = null, C = null, fillOn = false;
+const zs = {};
 const pos = new THREE.Vector3(), lastSafe = new THREE.Vector3();
 let yaw = 0, pitch = 0, vy = 0, fly = false, started = false, locked = false, safeT = 0;
-const keys = {}, inp = { x: 0, y: 0 }, trail = [];
+const keys = {}, inp = { x: 0, y: 0 }; let trail = [];
 const DOWN = new THREE.Vector3(0, -1, 0), ray = new THREE.Ray(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -184,7 +210,7 @@ function floorBelow(X, Z, fromY) {
   return h ? fromY - h.distance : null;
 }
 function placeAt(X, Z, floorY, headingDeg) {
-  pos.set(X, floorY + EYE, Z); vy = 0; lastSafe.copy(pos);
+  pos.set(X, floorY + EYE, Z); vy = 0; lastSafe.copy(pos); if (trail.length && trail[trail.length - 1]) trail.push(null);
   if (headingDeg !== undefined) yaw = -headingDeg * Math.PI / 180;
   pitch = 0;
   setFly(false);
@@ -194,40 +220,89 @@ function setFly(on) {
   scene.fog.density = on ? 0.0012 : 0.012; hemi.intensity = on ? 4.2 : 2.6;
 }
 
-/* ---------- loading ---------- */
-const mapImg = new Image();
-{ const mm = document.getElementById('minimap-b64'); if (mm) mapImg.src = 'data:image/jpeg;base64,' + mm.textContent.trim(); else fetch('minimap.jpg').then(r => r.blob()).then(b => { mapImg.src = URL.createObjectURL(b); }).catch(() => {}); }
-mapImg.onload = drawMap;
-function loadModel(onLoad, onProgress, onError) {
-  const el = document.getElementById('model-b64');
-  if (!el) { new GLTFLoader().load(isTouch && MODEL_URL_M ? MODEL_URL_M : MODEL_URL, onLoad, onProgress, onError); return; }
-  setTimeout(() => {
-    try {
-      const b64 = el.textContent.replace(/\s+/g, ''); const out = new Uint8Array(Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0));
-      const CH = 4 * 1024 * 1024; let o = 0;
-      for (let i = 0; i < b64.length; i += CH) { const bin = atob(b64.slice(i, i + CH)); for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j); onProgress({ loaded: i, total: b64.length }); }
-      new GLTFLoader().parse(out.buffer, '', onLoad, onError);
-    } catch (e) { onError(e); }
-  }, 50);
+/* ---------- zones: loading and switching ---------- */
+const zoneState = k => zs[k] || (zs[k] = { colliders: [], fillMats: [], trail: [], group: null, img: null, promise: null, saved: null, prog: null });
+const pause = () => new Promise(r => setTimeout(r, 0));
+async function getBytes(k, prog) {
+  const el = document.getElementById('model-b64-' + k);
+  if (el) {
+    await pause();
+    const b64 = el.textContent.replace(/\s+/g, ''); const out = new Uint8Array(Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0));
+    const CH = 4 * 1024 * 1024; let o = 0;
+    for (let i = 0; i < b64.length; i += CH) { const bin = atob(b64.slice(i, i + CH)); for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j); prog(i / b64.length); await pause(); }
+    return out.buffer;
+  }
+  const Z = CFG.zones[k], url = isTouch && Z.modelM ? Z.modelM : Z.model;
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0;
+  if (!r.body || !total) { const b = await r.arrayBuffer(); prog(1); return b; }
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog(Math.min(1, got / total)); }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+  return buf.buffer;
 }
-loadModel(gltf => {
-  $('#pmsg').textContent = 'Preparing the tunnel walls…';
-  setTimeout(() => {
-    gltf.scene.traverse(o => {
-      if (!o.isMesh) return;
-      const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
-      o.material = mat; if (isFill) fillMats.push(mat);
-      o.geometry.boundsTree = new MeshBVH(o.geometry); colliders.push(o.geometry.boundsTree);
-    });
-    scene.add(gltf.scene);
-    const p = CFG.places[0]; placeAt(p.x, -p.y, p.floor, p.heading);
-    $('#pbar').style.width = '100%'; $('#pmsg').textContent = isTouch ? 'Ready · hold your phone sideways for the best view.' : 'Ready · after starting, click the view to lock the mouse.';
-    const s = $('#start'); s.disabled = false; s.textContent = 'Start exploring';
-  }, 30);
-}, e => { if (e.total) $('#pbar').style.width = (e.loaded / e.total * 92).toFixed(1) + '%'; },
-  err => { $('#pmsg').textContent = 'Could not load the model: ' + (err && err.message || err); });
-
+function loadZone(k) {
+  const s = zoneState(k);
+  if (s.promise) return s.promise;
+  const tell = (f, m) => { if (s.prog) s.prog(f, m); };
+  s.promise = getBytes(k, f => tell(f * 0.88))
+    .then(buf => { tell(0.9, 'Reading the model…'); return new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)); })
+    .then(gltf => new Promise(res => { tell(0.94, 'Preparing the tunnel walls…'); setTimeout(() => {
+      gltf.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
+        const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
+        o.material = mat; if (isFill) s.fillMats.push(mat);
+        o.geometry.boundsTree = new MeshBVH(o.geometry); s.colliders.push(o.geometry.boundsTree);
+      });
+      s.group = gltf.scene; res(s);
+    }, 30); }))
+    .catch(e => { s.promise = null; throw e; });
+  return s.promise;
+}
+function zoneImg(k) {
+  const s = zoneState(k); if (s.img) return s.img;
+  const img = s.img = new Image(); img.onload = () => { if (k === ZK) drawMap(); };
+  const mm = document.getElementById('minimap-b64-' + k);
+  img.src = mm ? 'data:image/jpeg;base64,' + mm.textContent.trim() : CFG.zones[k].minimap;
+  return img;
+}
+function progressUI(f, msg) {
+  if (!started) { $('#pbar').style.width = (f * 100).toFixed(1) + '%'; if (msg) $('#pmsg').textContent = msg; }
+  else { $('#zlbar').style.width = (f * 100).toFixed(1) + '%'; if (msg) $('#zlmsg').textContent = msg; }
+}
+function setZoneUI(k) {
+  const Z = CFG.zones[k];
+  document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === k));
+  document.title = `Mine Explorer · ${Z.title} ${Z.sub}`;
+    $('#mapbox').style.setProperty('--ar', (Z.map.w / Z.map.h).toFixed(3)); zoneImg(k); sizeMap();
+  renderer.toneMappingExposure = Z.exposure || 1.6;
+}
+let ticket = 0;
+async function switchZone(k) {
+  if (!CFG.zones[k]) return;
+  if (k === ZK && zs[k] && zs[k].group && zs[k].group.parent) return;
+  if (ZK && zs[ZK] && zs[ZK].group) { if (zs[ZK].group.parent) zs[ZK].saved = { p: pos.clone(), yaw, pitch }; scene.remove(zs[ZK].group); }
+  colliders = []; fillMats = []; setFly(false);
+  ZK = k; C = CFG.zones[k]; const s = zoneState(k); trail = s.trail; setZoneUI(k);
+  const my = ++ticket;
+  s.prog = (f, m) => { if (my === ticket) progressUI(f, m); };
+  if (!started) { const b = $('#start'); b.disabled = true; b.textContent = 'Loading…'; progressUI(0, `Loading ${C.title} (${C.sub})…`); }
+  else if (!s.group) { $('#zltitle').textContent = `${C.title} · ${C.sub}`; progressUI(0, 'Loading the model…'); $('#zload').classList.add('on'); }
+  try { await loadZone(k); }
+  catch (e) { if (my === ticket) { progressUI(0, 'Could not load the model: ' + (e && e.message || e)); $('#zload').classList.remove('on'); if (started) toast('Could not load · please tap again'); } return; }
+  if (my !== ticket) return;
+  scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats;
+  for (const m of fillMats) m.emissiveIntensity = fillOn ? 0.55 : 0;
+  if (s.saved) { pos.copy(s.saved.p); lastSafe.copy(pos); yaw = s.saved.yaw; pitch = s.saved.pitch; vy = 0; }
+  else { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); }
+  $('#zload').classList.remove('on');
+  if (!started) {
+    progressUI(1, isTouch ? 'Ready · hold your phone sideways for the best view.' : 'Ready · after starting, click the view to lock the mouse.');
+    const b = $('#start'); b.disabled = false; b.textContent = `Start exploring ${C.title}`;
+  } else toast(`${C.title} · ${C.sub}`);
+}
+document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { switchZone(b.dataset.z); if (started && !isTouch) canvas.focus(); }));
 
 /* ---------- input ---------- */
 function tryLock() { if (isTouch) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -282,7 +357,7 @@ $('#fullbtn').addEventListener('click', toggleFull);
 document.addEventListener('fullscreenchange', updFull); document.addEventListener('webkitfullscreenchange', updFull);
 addEventListener('resize', checkOrient);
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-const actions = { KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = CFG.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
+const actions = { Digit1: () => switchZone(CFG.order[0]), Digit2: () => switchZone(CFG.order[1]), KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -291,20 +366,20 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on);  }
+function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); }
 function overview() {
-  const b = CFG.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
-  setFly(true); pos.copy(toThree(cx, cy - 115, b.max[2] + 120)); yaw = 0; pitch = -0.8; toast('Overview · fly mode');
+  if (!C) return; const b = C.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2, ext = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]);
+  setFly(true); pos.copy(toThree(cx, cy - ext * 0.44, b.max[2] + ext * 0.46)); yaw = 0; pitch = -0.8; toast('Overview · fly mode');
 }
 $('#bigbtn').onclick = toggleBig;
 mapC.addEventListener('click', e => {
   if (!colliders.length) return;
   if (isTouch && !$('#mapbox').classList.contains('big')) { toggleBig(); return; }
-  const r = mapC.getBoundingClientRect(), M = CFG.map;
+  const r = mapC.getBoundingClientRect(), M = C.map;
   const x = M.x0 + (e.clientX - r.left) / r.width * (M.x1 - M.x0), y = M.y1 - (e.clientY - r.top) / r.height * (M.y1 - M.y0);
-  const f = floorBelow(x, -y, CFG.bounds.max[2] + 10);
+  const f = floorBelow(x, -y, C.bounds.max[2] + 10);
   if (f === null) { toast('No floor at that spot'); return; }
-  placeAt(x, -y, f); toast(`Moved to X ${x.toFixed(1)}, Y ${y.toFixed(1)}`);
+  placeAt(x, -y, f);
   if (isTouch) toggleBig();
 });
 
@@ -347,18 +422,18 @@ function update(dt) {
     else { vy -= 9.8 * dt; pos.y += vy * dt; if (pos.y <= target) { pos.y = target; vy = 0; grounded = true; } }
   } else { vy -= 9.8 * dt; pos.y += vy * dt; }
   safeT = grounded ? safeT + dt : 0; if (safeT > 0.6) lastSafe.copy(pos);
-  if (pos.y < CFG.bounds.min[2] - 25) { pos.copy(lastSafe); vy = 0; toast('You fell through a gap: back to your last position'); }
+  if (pos.y < C.bounds.min[2] - 25) { pos.copy(lastSafe); vy = 0; toast('You fell through a gap: back to your last position'); }
 }
 
 /* ---------- minimap ---------- */
 function drawMap() {
-  const M = CFG.map, w = mapC.width, h = mapC.height;
+  if (!C) return; const M = C.map, w = mapC.width, h = mapC.height, mapImg = zoneState(ZK).img;
   mctx.fillStyle = '#14120f'; mctx.fillRect(0, 0, w, h);
-  if (mapImg.complete && mapImg.naturalWidth) mctx.drawImage(mapImg, 0, 0, w, h);
+  if (mapImg && mapImg.complete && mapImg.naturalWidth) mctx.drawImage(mapImg, 0, 0, w, h);
   const P = (X, Z) => [(X - M.x0) / (M.x1 - M.x0) * w, (M.y1 + Z) / (M.y1 - M.y0) * h];
   if (trail.length > 1) {
     mctx.strokeStyle = 'rgba(255,90,31,.55)'; mctx.lineWidth = Math.max(1.5, w / 400); mctx.beginPath();
-    trail.forEach((t, i) => { const [a, b] = P(t[0], t[1]); i ? mctx.lineTo(a, b) : mctx.moveTo(a, b); }); mctx.stroke();
+    let pen = false; for (const t of trail) { if (!t) { pen = false; continue; } const [a, b] = P(t[0], t[1]); pen ? mctx.lineTo(a, b) : mctx.moveTo(a, b); pen = true; } mctx.stroke();
   }
   if (!colliders.length) return;
   const [px, py] = P(pos.x, pos.z), ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), R = Math.max(26, w / 14), s = Math.max(5, w / 110);
@@ -368,13 +443,14 @@ function drawMap() {
 }
 function sizeMap() {
   const r = mapC.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), w = Math.round(r.width * dpr);
-  mapC.width = w; mapC.height = Math.round(w * CFG.map.h / CFG.map.w); drawMap();
+  if (!C || !w) return; mapC.width = w; mapC.height = Math.round(w * C.map.h / C.map.w); drawMap();
 }
 const roMap = new ResizeObserver(sizeMap); roMap.observe(mapC);
 
 /* ---------- loop ---------- */
 function sizeView() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', sizeView); sizeView();
+switchZone(CFG.order[0]);
 const clock = new THREE.Clock(); let mapT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
