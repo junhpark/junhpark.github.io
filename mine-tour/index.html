@@ -171,7 +171,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 {
-const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.923,"x1":160.921,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.92,30.92,16.2]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.93,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":0.92,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA2.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb"},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb"}}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
+const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.922,"x1":160.903,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.9,30.92,16.21]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":1.03,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA3.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb","sky":true},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb"}}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
 const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, FLY = 14;
 const $ = s => document.querySelector(s);
 const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
@@ -188,6 +188,26 @@ const hemi = new THREE.HemisphereLight(0xefe6d8, 0x4a4238, 2.6); scene.add(hemi)
 const lamp = new THREE.SpotLight(0xfff0d6, 3.2, 0, 0.8, 0.65, 0); lamp.position.set(0.2, -0.15, 0); camera.add(lamp);
 lamp.target.position.set(0, -0.2, -1); camera.add(lamp.target);
 const glow = new THREE.PointLight(0xffe6c4, 0.9, 0, 0); camera.add(glow);
+/* sky dome + sun for zones that have an outdoor part; blended in by how much open sky is above the camera */
+const SUN = new THREE.Vector3(0.45, 0.62, -0.64).normalize();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x3b78c4) }, hor: { value: new THREE.Color(0xd3e4f1) }, gnd: { value: new THREE.Color(0x4f5a45) }, sunDir: { value: SUN } },
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sunDir; varying vec3 vDir; void main(){ vec3 d = normalize(vDir); float h = d.y; vec3 c = mix(hor, top, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(hor, gnd, clamp(-h * 5.0, 0.0, 1.0)); float s = max(dot(d, sunDir), 0.0); c += vec3(1.0, 0.94, 0.82) * (pow(s, 900.0) * 3.0 + pow(s, 10.0) * 0.16); gl_FragColor = vec4(c, 1.0); \n#include <colorspace_fragment>\n}'
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat); sky.renderOrder = -1; sky.frustumCulled = false; sky.visible = false; scene.add(sky);
+const sun = new THREE.DirectionalLight(0xfff1dc, 0); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun); scene.add(sun.target);
+const C_DARK = new THREE.Color(0x0d0c0a), C_HAZE = new THREE.Color(0xc9dbe9), H_SKY0 = new THREE.Color(0xefe6d8), H_SKY1 = new THREE.Color(0xcfe2ff), H_GND0 = new THREE.Color(0x4a4238), H_GND1 = new THREE.Color(0x6d5d45);
+let skyZone = false, outAmt = 0, outTarget = 0, outT = 0, fogBase = 0.012, hemiBase = 2.6;
+const UP = new THREE.Vector3(0, 1, 0);
+function applyOutdoor() {
+  const o = skyZone ? outAmt : 0;
+  scene.fog.color.copy(C_DARK).lerp(C_HAZE, o); scene.background.copy(scene.fog.color);
+  scene.fog.density = fogBase + (Math.min(fogBase, 0.0035) - fogBase) * o;
+  hemi.color.copy(H_SKY0).lerp(H_SKY1, o); hemi.groundColor.copy(H_GND0).lerp(H_GND1, o); hemi.intensity = hemiBase + (3.4 - hemiBase) * o;
+  sun.intensity = 2.4 * o; lamp.intensity = 3.2 - 2.2 * o; sky.visible = skyZone && o > 0.01;
+}
 
 const toThree = (x, y, z) => new THREE.Vector3(x, z, -y);
 let colliders = [], fillMats = [], ZK = null, C = null, fillOn = false;
@@ -205,7 +225,7 @@ function hitFirst(o, d, far) {
 }
 function floorBelow(X, Z, fromY) {
   ray.origin.set(X, fromY, Z); ray.direction.copy(DOWN); let hits = [];
-  for (const b of colliders) hits = hits.concat(b.raycast(ray, THREE.DoubleSide, 0, 400));
+  for (const b of (ZK && zs[ZK] ? zs[ZK].scanCol : colliders)) hits = hits.concat(b.raycast(ray, THREE.DoubleSide, 0, 400));
   hits.sort((a, b) => a.distance - b.distance);
   const h = hits.find(h => h.face.normal.y > 0.35);
   return h ? fromY - h.distance : null;
@@ -217,12 +237,13 @@ function placeAt(X, Z, floorY, headingDeg) {
   setFly(false);
 }
 function setFly(on) {
+  if (!on && terrAuto) setTerrain(true);
   fly = on; document.body.classList.toggle('flying', on);
-  scene.fog.density = on ? 0.0012 : 0.012; hemi.intensity = on ? 4.2 : 2.6;
+  fogBase = on ? 0.0012 : 0.012; hemiBase = on ? 4.2 : 2.6; applyOutdoor();
 }
 
 /* ---------- zones: loading and switching ---------- */
-const zoneState = k => zs[k] || (zs[k] = { colliders: [], fillMats: [], trail: [], group: null, img: null, promise: null, saved: null, prog: null });
+const zoneState = k => zs[k] || (zs[k] = { colliders: [], scanCol: [], terrCol: [], terr: [], fillMats: [], trail: [], group: null, img: null, promise: null, saved: null, prog: null });
 const pause = () => new Promise(r => setTimeout(r, 0));
 async function getBytes(k, prog) {
   const el = document.getElementById('model-b64-' + k);
@@ -254,9 +275,11 @@ function loadZone(k) {
         const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
         const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
         o.material = mat; if (isFill) s.fillMats.push(mat);
-        o.geometry.boundsTree = new MeshBVH(o.geometry); s.colliders.push(o.geometry.boundsTree);
+        o.geometry.boundsTree = new MeshBVH(o.geometry);
+        const isTerr = /terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '');
+        if (isTerr) { s.terr.push(o); s.terrCol.push(o.geometry.boundsTree); } else s.scanCol.push(o.geometry.boundsTree);
       });
-      s.group = gltf.scene; res(s);
+      s.colliders = s.scanCol.concat(s.terrCol); s.group = gltf.scene; res(s);
     }, 30); }))
     .catch(e => { s.promise = null; throw e; });
   return s.promise;
@@ -278,6 +301,7 @@ function setZoneUI(k) {
   document.title = `Mine Explorer · ${Z.title} ${Z.sub}`;
     $('#mapbox').style.setProperty('--ar', (Z.map.w / Z.map.h).toFixed(3)); zoneImg(k); sizeMap();
   renderer.toneMappingExposure = Z.exposure || 1.6;
+  skyZone = !!Z.sky; outAmt = outTarget = 0; applyOutdoor();
 }
 let ticket = 0;
 async function switchZone(k) {
@@ -293,7 +317,7 @@ async function switchZone(k) {
   try { await loadZone(k); }
   catch (e) { if (my === ticket) { progressUI(0, 'Could not load the model: ' + (e && e.message || e)); $('#zload').classList.remove('on'); if (started) toast('Could not load · please tap again'); } return; }
   if (my !== ticket) return;
-  scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats;
+  scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats; setTerrain(true);
   for (const m of fillMats) m.emissiveIntensity = fillOn ? 0.55 : 0;
   if (s.saved) { pos.copy(s.saved.p); lastSafe.copy(pos); yaw = s.saved.yaw; pitch = s.saved.pitch; vy = 0; }
   else { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); }
@@ -358,7 +382,7 @@ $('#fullbtn').addEventListener('click', toggleFull);
 document.addEventListener('fullscreenchange', updFull); document.addEventListener('webkitfullscreenchange', updFull);
 addEventListener('resize', checkOrient);
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-const actions = { Digit1: () => switchZone(CFG.order[0]), Digit2: () => switchZone(CFG.order[1]), KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
+const actions = { Digit1: () => switchZone(CFG.order[0]), Digit2: () => switchZone(CFG.order[1]), KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyT: toggleTerrain, KeyR: () => { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -367,10 +391,17 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
+let terrOn = true, terrAuto = false;
+function setTerrain(on, auto) {
+  terrOn = on; terrAuto = !on && !!auto; const s = ZK && zs[ZK]; if (!s) return;
+  for (const m of s.terr) m.visible = on; colliders = on ? s.scanCol.concat(s.terrCol) : s.scanCol;
+}
+function toggleTerrain() { if (!C || !C.sky) return; setTerrain(!terrOn); toast(terrOn ? 'Surrounding terrain on' : 'Surrounding terrain hidden · the whole tunnel network is visible'); }
 function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); }
 function overview() {
   if (!C) return; const b = C.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2, ext = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]);
-  setFly(true); pos.copy(toThree(cx, cy - ext * 0.44, b.max[2] + ext * 0.46)); yaw = 0; pitch = -0.8; toast('Overview · fly mode');
+  setFly(true); pos.copy(toThree(cx, cy - ext * 0.44, b.max[2] + ext * 0.46)); yaw = 0; pitch = -0.8;
+  if (C.sky && terrOn) { setTerrain(false, true); toast('Overview · fly mode · surrounding terrain hidden'); } else toast('Overview · fly mode');
 }
 $('#bigbtn').onclick = toggleBig;
 mapC.addEventListener('click', e => {
@@ -461,6 +492,11 @@ renderer.setAnimationLoop(() => {
     if (!fly && (!last || Math.hypot(pos.x - last[0], pos.z - last[1]) > 0.6)) { trail.push([pos.x, pos.z]); if (trail.length > 5000) trail.shift(); }
   }
   camera.position.copy(pos); camera.rotation.set(pitch, yaw, 0);
+  if (skyZone && colliders.length) {
+    outT += dt; if (outT > 0.2) { outT = 0; outTarget = hitFirst(pos, UP, 60) ? 0 : 1; }
+    if (Math.abs(outTarget - outAmt) > 0.002) { outAmt += (outTarget - outAmt) * Math.min(1, dt * 1.6); applyOutdoor(); }
+    sky.position.copy(pos);
+  }
   renderer.render(scene, camera);
   mapT += dt;
   if (mapT > 0.08) { mapT = 0; drawMap(); }
