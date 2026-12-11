@@ -154,7 +154,7 @@ body.locked #hint{display:block}
     </div>
     <div class="keys deskonly">
       <kbd>1 2</kbd><span>Switch to Zone A · Zone B</span>
-      <kbd>W A S D</kbd><span>Move (arrow keys work too), <kbd>Shift</kbd> to run</span>
+      <kbd>W A S D</kbd><span>Move at running pace (arrow keys work too), hold <kbd>Shift</kbd> to sprint</span>
       <kbd>Mouse</kbd><span>Look around: click the view to lock the mouse, <kbd>Esc</kbd> to release</span>
       <kbd>F</kbd><span>Walk ↔ fly (<kbd>E</kbd>/<kbd>Space</kbd> up, <kbd>Q</kbd> down)</span>
       <kbd>M</kbd><span>Enlarge the map · click the map to go to that spot</span>
@@ -172,7 +172,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 {
 const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.922,"x1":160.903,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.9,30.92,16.21]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":1.03,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA3.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb","sky":true},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb"}}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
-const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, FLY = 14;
+const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, SPRINT = 11, FLY = 14;
 const $ = s => document.querySelector(s);
 const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
 const isTouch = matchMedia('(pointer:coarse)').matches || (('ontouchstart' in window) && Math.min(innerWidth, innerHeight) < 900);
@@ -425,16 +425,16 @@ function readKeys() {
   return stick ? { x: inp.x, y: inp.y } : { x, y };
 }
 function update(dt) {
-  const k = readKeys(), run = keys.ShiftLeft || keys.ShiftRight || isTouch;  // phone: run speed by default (joystick is analog)
+  const k = readKeys(), shift = keys.ShiftLeft || keys.ShiftRight;  // running pace by default on PC and phone; Shift sprints on PC
   fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
   if (fly) {
     const f3 = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
     mv.set(0, 0, 0).addScaledVector(f3, k.y).addScaledVector(right, k.x);
     if (keys.KeyE || keys.Space || upHeld) mv.y += 1; if (keys.KeyQ || keys.KeyC || downHeld) mv.y -= 1;
-    if (mv.lengthSq() > 1) mv.normalize(); pos.addScaledVector(mv, FLY * (run ? 3 : 1) * dt); return;
+    if (mv.lengthSq() > 1) mv.normalize(); pos.addScaledVector(mv, FLY * (shift ? 3 : 1) * dt); return;
   }
   mv.set(0, 0, 0).addScaledVector(fwd, k.y).addScaledVector(right, k.x);
-  if (mv.lengthSq() > 1) mv.normalize(); mv.multiplyScalar((run ? RUN : WALK) * dt);
+  if (mv.lengthSq() > 1) mv.normalize(); mv.multiplyScalar((shift && !isTouch ? SPRINT : RUN) * dt);
   const feet = pos.y - EYE;
   for (let it = 0; it < 3 && mv.lengthSq() > 1e-10; it++) {
     const len = mv.length(); _d.copy(mv).divideScalar(len); let hit = null;
