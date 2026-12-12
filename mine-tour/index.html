@@ -35,7 +35,7 @@ button,select{font:600 14px/1 "IBM Plex Sans",sans-serif;color:var(--ink);backgr
 button:hover,select:hover{border-color:rgba(236,230,220,.4)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hv);outline-offset:2px}
 button[aria-pressed=true]{background:var(--hv);color:#140c07;border-color:var(--hv)}
-#fullbtn{display:inline-flex;align-items:center;gap:7px}#fullbtn svg{width:17px;height:17px;flex:none}#fullbtn[aria-pressed=true]{background:#26221d;color:var(--ink);border-color:var(--line)}
+#fullbtn{display:inline-flex;align-items:center;gap:7px}#hireslink{display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;white-space:nowrap}#hireslink:hover{border-color:#5fd6ff;color:#5fd6ff}#fullbtn svg{width:17px;height:17px;flex:none}#fullbtn[aria-pressed=true]{background:#26221d;color:var(--ink);border-color:var(--line)}
 .small{min-height:30px;padding:0 9px;font-size:13px}
 label.exp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:0 6px}
 input[type=range]{accent-color:var(--hv);width:110px}
@@ -115,6 +115,7 @@ body.locked #hint{display:block}
 <section id="hud" class="panel">
   <h1>Mine Explorer</h1>
   <button id="fullbtn" aria-pressed="false" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fslabel">Full screen</span></button>
+  <a id="hireslink" href="hires/" title="Zone A high-res comparison (WebGPU virtual geometry)">High-res ✦</a>
 </section>
 
 <section id="mapbox" class="panel">

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Zone A high-res comparison · WebGPU virtual geometry</title>
+<style>
+:root{--bg:#0d0c0a;--panel:rgba(22,20,17,.86);--line:rgba(236,230,220,.16);--tx:#ece6dc;--mut:#a59d90;--hv:#ff5a1f;--hi:#5fd6ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(6px)}
+#top{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px;padding:5px;z-index:4;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px)}
+button,select{font:inherit;color:var(--tx);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+button[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:#140c07;font-weight:600}
+select{max-width:220px}select option{color:#000}
+#back{position:fixed;left:10px;top:10px;z-index:4;padding:7px 11px;color:var(--tx);text-decoration:none;font-size:13px}
+#lab{position:fixed;top:62px;left:0;right:0;pointer-events:none;z-index:3}
+#lab div{position:absolute;padding:6px 10px;font-size:12.5px;max-width:46%}
+#lab b{display:block;font-size:14px}
+#labL{right:calc(100% - var(--sx) + 10px)}#labR{left:calc(var(--sx) + 10px)}
+#labR b{color:var(--hi)}
+.single #labL,.single #labR{display:none}
+#splitbar{position:fixed;top:0;bottom:0;width:30px;margin-left:-15px;left:var(--sx);z-index:3;cursor:ew-resize;touch-action:none}
+#splitbar::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:2px;background:rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.6)}
+#splitbar::after{content:"⇆";position:absolute;left:3px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:#fff;color:#140c07;font-size:14px;line-height:24px;text-align:center}
+.single #splitbar{display:none}
+#stats{position:fixed;left:10px;bottom:10px;padding:7px 11px;font-size:12px;color:var(--mut);z-index:4;max-width:calc(100% - 20px)}
+#stats b{color:var(--tx);font-weight:600}
+#bar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--hi);transition:width .2s}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:8px 14px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,9,8,.82);z-index:8;padding:16px}
+#gate .card{max-width:560px;padding:22px 24px}
+#gate h1{font-size:20px;margin:0 0 8px}#gate p{margin:6px 0;color:var(--mut)}#gate p b{color:var(--tx)}
+#gate .warn{color:#ffd166}#gate .bad{color:#ff8a7a}
+#start{margin-top:14px;padding:10px 18px;font-size:15px;background:var(--hv);border-color:var(--hv);color:#140c07;font-weight:700}
+#start:disabled{opacity:.5;cursor:default}
+#gprog{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:12px;overflow:hidden}#gprog i{display:block;height:100%;width:0;background:var(--hv)}
+#joy{position:fixed;width:136px;height:136px;margin:-68px 0 0 -68px;border-radius:50%;border:2px solid rgba(236,230,220,.4);background:radial-gradient(circle,rgba(22,20,17,.15),rgba(22,20,17,.55));display:none;pointer-events:none;z-index:3}
+#joy.on{display:block}#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--hv)}
+@media (max-width:700px){#top{top:52px}#lab{top:104px}#back{font-size:12px}}
+</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.js",
+"three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.js",
+"three/tsl":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+"three-virtual-geometry":"https://cdn.jsdelivr.net/npm/three-virtual-geometry@0.1.3/dist/three-virtual-geometry.min.js",
+"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+}}
+</script>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+<a id="back" class="pn" href="../">← Mine Explorer</a>
+<div id="top" class="pn">
+  <button data-m="split" aria-pressed="true">Split</button>
+  <button data-m="web" aria-pressed="false">Current web model</button>
+  <button data-m="hi" aria-pressed="false">High-res</button>
+  <select id="places"><option value="">Go to…</option></select>
+</div>
+<div id="lab"><div id="labL" class="pn"><b>Current web model</b><span id="labLs"></span></div><div id="labR" class="pn"><b>High-res</b><span id="labRs"></span></div></div>
+<div id="splitbar"></div>
+<div id="stats" class="pn"><span id="st"></span><div id="bar"><i></i></div></div>
+<div id="toast" class="pn"></div>
+<div id="joy"><i></i></div>
+<div id="gate"><div class="card pn">
+  <h1>Zone A high-res comparison · WebGPU virtual geometry</h1>
+  <p>Left: the web model used in the explorer (about 0.7M triangles). Right: the full mesh before reduction (about 8.7M triangles) rendered as <b>virtual geometry</b>, which draws fine detail only where the screen needs it.</p>
+  <p>★ The 22 m section was meshed from an ~8 mm scan. The high-res data is about 120 MB, so Wi-Fi is recommended. Drag the centre line to move the split.</p>
+  <p id="gpu"></p>
+  <p id="gmsg"></p>
+  <div id="gprog"><i></i></div>
+  <button id="start" disabled>Start</button>
+</div></div>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VirtualGeometry, loadVirtualMesh } from 'three-virtual-geometry';
+import { MeshBVH } from 'three-mesh-bvh';
+
+const CFG = {"text":{"M":"M","K":"0k","faces":"triangles","phoneVer":"phone version","loadingWeb":"Loading the current web model","hiLoaded":"High-res chunks","drawn":"Drawn","onScreen":"on screen","loading":"loading","chunkFail":"A high-res chunk failed to load","webFail":"Could not load the model:","gpuYes":"WebGPU available · the high-res virtual geometry can run.","gpuNo":"This browser has no WebGPU, so the high-res side cannot be shown. Use the latest Chrome or Edge on PC, Safari on iOS 26 or later, or the latest Chrome on Android.","gpuShort":"no WebGPU","readyPC":"Ready · click the view to capture the mouse. W A S D to move, Shift to sprint, 1/2/3 switch views. High-res chunks stream in nearest first.","readyPhone":"Ready · left thumb to move, drag on the right to look. On phones only nearby chunks are loaded to save memory.","readyNoGPU":"Ready · this browser can only show the current web model."},"exposure":1.133,"web":"../zoneA/model.glb","webM":"../zoneA/model_mobile.glb","chunks":[{"url":"vgeo/c0.vgeo","min":[-99.91999816894531,-244.32000732421875,-1.2400000095367432],"max":[-11.899999618530273,-174.0399932861328,15.720000267028809],"tris":1087712,"bytes":18040904},{"url":"vgeo/c1.vgeo","min":[-99.72000122070312,-174.25,-3.240000009536743],"max":[-11.899999618530273,-107.44999694824219,15.680000305175781],"tris":1087090,"bytes":17793240},{"url":"vgeo/c2.vgeo","min":[-12.050000190734863,-237.8000030517578,-3.299999952316284],"max":[67.83999633789062,-114.08000183105469,15.960000038146973],"tris":1087399,"bytes":17927764},{"url":"vgeo/c3.vgeo","min":[-12.039999961853027,-114.26000213623047,-3.1500000953674316],"max":[72.47000122070312,-107.45999908447266,15.670000076293945],"tris":1087398,"bytes":17199780},{"url":"vgeo/c4.vgeo","min":[-35.099998474121094,-107.6500015258789,-3.3299999237060547],"max":[71.81999969482422,-89.83999633789062,15.770000457763672],"tris":1087530,"bytes":17305328},{"url":"vgeo/c5.vgeo","min":[-39.77000045776367,-90.0199966430664,-4.889999866485596],"max":[71.8499984741211,30.889999389648438,16.219999313354492],"tris":1087269,"bytes":18360088},{"url":"vgeo/c6.vgeo","min":[71.62999725341797,-107.55999755859375,-4.269999980926514],"max":[104.44999694824219,-51.709999084472656,5.090000152587891],"tris":1087400,"bytes":17209228},{"url":"vgeo/c7.vgeo","min":[71.63999938964844,-51.91999816894531,-5.639999866485596],"max":[156.9199981689453,30.920000076293945,7.110000133514404],"tris":1087399,"bytes":17578608}],"places":[{"name":"★ 8 mm ultra-high-res section (SE straight drift)","x":63.36,"y":-112.94,"floor":-3.1,"heading":36.4},{"name":"★ 8 mm section · close to the wall","x":68.3,"y":-105.4,"floor":-3.08,"heading":126.4,"pitch":-0.12},{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"floorMin":-5.66,"loadRadius":70,"dropRadius":110}, T = CFG.text;
+const $ = s => document.querySelector(s);
+const isTouch = matchMedia('(pointer:coarse)').matches || (('ontouchstart' in window) && Math.min(innerWidth, innerHeight) < 900);
+const canvas = $('#view');
+const fmt = n => document.documentElement.lang === 'ko' ? (n >= 1e8 ? (n / 1e8).toFixed(1) + '억' : Math.round(n / 1e4).toLocaleString() + '만') : (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.round(n / 1e3) + 'k');
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); }
+
+/* ---------- renderer ---------- */
+const hasGPU = !!navigator.gpu;
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });     // MSAA stops the virtual geometry from drawing (library 0.1.3)
+const DPR = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 2);      // pixel ratio stays 1: the drawing size itself is scaled (a ratio other than 1 stops the virtual geometry from drawing)
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = CFG.exposure;
+renderer.setClearColor(0x0d0c0a, 1);
+await renderer.init();
+const gpuOK = hasGPU && renderer.backend && renderer.backend.isWebGPUBackend === true;
+$('#gpu').innerHTML = gpuOK ? T.gpuYes : `<span class="bad">${T.gpuNo}</span>`;
+if (!gpuOK) { document.querySelector('[data-m=split]').disabled = true; document.querySelector('[data-m=hi]').disabled = true; }
+
+const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x0d0c0a, 0.016);
+const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 3000); camera.rotation.order = 'YXZ'; scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xefe6d8, 0x4a4238, 2.6));
+const lamp = new THREE.SpotLight(0xfff0d6, 3.2, 0, 0.8, 0.65, 0); lamp.position.set(0.2, -0.15, 0); camera.add(lamp);
+lamp.target.position.set(0, -0.2, -1); camera.add(lamp.target);
+camera.add(new THREE.PointLight(0xffe6c4, 0.9, 0, 0));
+const gWeb = new THREE.Group(), gHi = new THREE.Group(), gShared = new THREE.Group(); scene.add(gWeb, gHi, gShared);
+
+/* ---------- loading helpers ---------- */
+async function fetchBytes(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const len = +r.headers.get('content-length') || 0; if (!r.body || !len) { const b = await r.arrayBuffer(); onp && onp(1, b.byteLength); return b; }
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp && onp(got / len, got); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+}
+let colliders = [], webTris = 0, hiLoadedTris = 0, hiLoadedBytes = 0;
+async function loadWeb() {
+  const url = isTouch ? CFG.webM : CFG.web;
+  const buf = await fetchBytes(url, (f, b) => { $('#gprog i').style.width = (f * 100).toFixed(0) + '%'; $('#gmsg').textContent = `${T.loadingWeb} ${(b / 1e6).toFixed(1)} MB`; });
+  const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+  const items = []; gltf.scene.traverse(o => { if (o.isMesh) items.push(o); });
+  for (const o of items) {
+    const terr = /terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '');
+    o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
+    o.geometry.boundsTree = new MeshBVH(o.geometry); colliders.push(o.geometry.boundsTree);
+    o.updateWorldMatrix(true, false); const m = new THREE.Mesh(o.geometry, o.material); m.applyMatrix4(o.matrixWorld);
+    if (terr) gShared.add(m); else { gWeb.add(m); webTris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; }
+  }
+  $('#labLs').textContent = `${fmt(webTris)} ${T.faces}` + (isTouch ? ` · ${T.phoneVer}` : '');
+}
+
+/* ---------- virtual geometry (high-res) ---------- */
+const vg = gpuOK ? new VirtualGeometry({ maxTriangles: isTouch ? 3_000_000 : 8_000_000 }) : null;
+const ZUP = new THREE.Matrix4().makeRotationX(-Math.PI / 2), MATS = new Float32Array(16); ZUP.toArray(MATS);
+const chunks = CFG.chunks.map(c => ({ ...c, mesh: null, busy: false }));
+const totalHi = chunks.reduce((a, c) => a + c.tris, 0), totalBytes = chunks.reduce((a, c) => a + c.bytes, 0);
+function chunkDist(c) { const X = pos.x, Y = -pos.z; const dx = Math.max(c.min[0] - X, 0, X - c.max[0]), dy = Math.max(c.min[1] - Y, 0, Y - c.max[1]); return Math.hypot(dx, dy); }
+let loadingChunk = false, curBytes = 0;
+async function loadChunk(c) {
+  c.busy = true; loadingChunk = true;
+  try {
+    const buf = await fetchBytes(c.url, (f, b) => { curBytes = b; showStats(); });
+    const data = await loadVirtualMesh(buf);
+    const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 });     // vertex colours are applied by the virtual mesh itself
+    // pause drawing, add the mesh, compile, resume: drawing a frame before the new mesh is compiled stops the virtual geometry (library 0.1.3)
+    renderer.setAnimationLoop(null);
+    try {
+      c.mesh = vg.createMesh(data, mat, { matrices: MATS.slice() }); gHi.add(c.mesh);
+      const vis = gHi.visible; gHi.visible = true; await vg.compileAsync(renderer, scene, camera); gHi.visible = vis;
+    } finally { renderer.setAnimationLoop(frame); }
+    hiLoadedTris += c.tris; hiLoadedBytes += c.bytes;
+  } catch (e) { console.error(e); toast(T.chunkFail); }
+  c.busy = false; loadingChunk = false; curBytes = 0; showStats();
+}
+async function unloadChunk(c) {
+  if (!c.mesh) return; loadingChunk = true; renderer.setAnimationLoop(null);
+  try { gHi.remove(c.mesh); try { c.mesh.dispose(vg); } catch (_) {} c.mesh = null; hiLoadedTris -= c.tris; hiLoadedBytes -= c.bytes; if (gHi.children.length) await vg.compileAsync(renderer, scene, camera); }
+  finally { renderer.setAnimationLoop(frame); loadingChunk = false; }
+}
+function streamChunks() {
+  if (!vg || loadingChunk) return;
+  if (isTouch) { const far = chunks.find(c => c.mesh && chunkDist(c) > CFG.dropRadius); if (far) { unloadChunk(far); return; } }
+  const want = chunks.filter(c => !c.mesh && !c.busy && (!isTouch || chunkDist(c) < CFG.loadRadius)).sort((a, b) => chunkDist(a) - chunkDist(b));
+  if (want.length) loadChunk(want[0]);
+}
+let drawnHi = 0;
+async function pollStats() { if (vg && gHi.visible !== false && hiLoadedTris) { try { const s = await vg.readStats(renderer); drawnHi = s.drawnTriangles || 0; } catch (_) {} } showStats(); }
+let fps = 0, frames = 0, fpsT = performance.now();
+function showStats() {
+  const nLoaded = chunks.filter(c => c.mesh).length;
+  const parts = [`FPS <b>${fps}</b>`];
+  if (gpuOK) parts.push(`${T.hiLoaded} <b>${nLoaded}/${chunks.length}</b> (${((hiLoadedBytes + curBytes) / 1e6).toFixed(0)} / ${(totalBytes / 1e6).toFixed(0)} MB)`);
+  if (gpuOK && drawnHi) parts.push(`${T.drawn} <b>${fmt(drawnHi)}</b> / ${fmt(hiLoadedTris)}`);
+  $('#st').innerHTML = parts.join(' · ');
+  $('#bar i').style.width = gpuOK ? (((hiLoadedBytes + curBytes) / totalBytes) * 100).toFixed(1) + '%' : '0';
+  $('#labRs').textContent = gpuOK ? `${fmt(totalHi)} ${T.faces}` + (drawnHi ? ` · ${T.onScreen} ${fmt(drawnHi)}` : '') + (nLoaded < chunks.length ? ` · ${T.loading} ${nLoaded}/${chunks.length}` : '') : T.gpuShort;
+}
+
+/* ---------- view modes ---------- */
+let mode = gpuOK ? 'split' : 'web', split = 0.5;
+function setMode(m) {
+  if (!gpuOK && m !== 'web') return; mode = m;
+  document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  document.body.classList.toggle('single', m !== 'split');
+}
+document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.m); canvas.focus(); }));
+function setSplit(f) { split = Math.min(0.92, Math.max(0.08, f)); document.documentElement.style.setProperty('--sx', (split * 100).toFixed(2) + '%'); }
+setSplit(0.5); setMode(mode);
+let splitDrag = null;
+$('#splitbar').addEventListener('pointerdown', e => { splitDrag = e.pointerId; $('#splitbar').setPointerCapture(e.pointerId); e.stopPropagation(); });
+$('#splitbar').addEventListener('pointermove', e => { if (splitDrag === e.pointerId) setSplit(e.clientX / innerWidth); });
+$('#splitbar').addEventListener('pointerup', () => { splitDrag = null; });
+
+/* ---------- places ---------- */
+const sel = $('#places');
+CFG.places.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p.name; sel.appendChild(o); });
+const pos = new THREE.Vector3(), lastSafe = new THREE.Vector3(); let yaw = 0, pitch = 0, vy = 0, safeT = 0;
+const EYE = 1.7, RAD = 0.35, STEP = 0.55, RUN = 6.5, SPRINT = 11;
+function placeAt(p) { pos.set(p.x, p.floor + EYE, -p.y); lastSafe.copy(pos); vy = 0; yaw = -p.heading * Math.PI / 180; pitch = p.pitch || 0; }
+sel.addEventListener('change', e => { const p = CFG.places[+e.target.value]; if (p) { placeAt(p); toast(p.name); streamChunks(); } e.target.value = ''; canvas.focus(); });
+placeAt(CFG.places[0]);
+
+/* ---------- input ---------- */
+const keys = {}, inp = { x: 0, y: 0 }; let started = false, locked = false, drag = null, stick = null;
+addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; keys[e.code] = true; if (e.code === 'Digit1') setMode('split'); if (e.code === 'Digit2') setMode('web'); if (e.code === 'Digit3') setMode('hi'); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+function tryLock() { if (isTouch) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+canvas.addEventListener('click', () => { if (started && !locked) tryLock(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
+const look = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * k)); };
+document.addEventListener('mousemove', e => { if (locked) look(e.movementX, e.movementY, 0.0022); });
+const JR = 62, joy = $('#joy'), knob = $('#joy i');
+canvas.addEventListener('pointerdown', e => {
+  if (!started || locked) return;
+  if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !stick) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.classList.add('on'); }
+  else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, e.pointerType === 'touch' ? 0.0058 : 0.004); drag.x = e.clientX; drag.y = e.clientY; }
+  if (stick && e.pointerId === stick.id) {
+    let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy); if (d > JR) { dx *= JR / d; dy *= JR / d; }
+    const m = Math.min(1, d / JR), k = m < 0.12 ? 0 : (m - 0.12) / 0.88 / Math.max(m, 1e-6); inp.x = dx / JR * k; inp.y = -dy / JR * k; knob.style.transform = `translate(${dx}px,${dy}px)`;
+  }
+});
+const endPtr = e => { if (drag && e.pointerId === drag.id) drag = null; if (stick && e.pointerId === stick.id) { stick = null; inp.x = inp.y = 0; joy.classList.remove('on'); knob.style.transform = ''; } };
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+
+/* ---------- walking (collisions against the current web mesh, so both halves move identically) ---------- */
+const ray = new THREE.Ray(), DOWN = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3(), _d = new THREE.Vector3();
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), nrm = new THREE.Vector3();
+const RING = [...Array(8)].map((_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4)));
+function hitFirst(o, d, far) { ray.origin.copy(o); ray.direction.copy(d); let best = null; for (const b of colliders) { const h = b.raycastFirst(ray, THREE.DoubleSide, 0, far); if (h && h.distance <= far && (!best || h.distance < best.distance)) best = h; } return best; }
+function readKeys() { let x = 0, y = 0; if (keys.KeyW || keys.ArrowUp) y += 1; if (keys.KeyS || keys.ArrowDown) y -= 1; if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyA || keys.ArrowLeft) x -= 1; return stick ? { x: inp.x, y: inp.y } : { x, y }; }
+function update(dt) {
+  const k = readKeys(), shift = keys.ShiftLeft || keys.ShiftRight;
+  fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  mv.set(0, 0, 0).addScaledVector(fwd, k.y).addScaledVector(right, k.x); if (mv.lengthSq() > 1) mv.normalize(); mv.multiplyScalar((shift && !isTouch ? SPRINT : RUN) * dt);
+  const feet = pos.y - EYE;
+  for (let it = 0; it < 3 && mv.lengthSq() > 1e-10; it++) {
+    const len = mv.length(); _d.copy(mv).divideScalar(len); let hit = null;
+    for (const h of [STEP + 0.05, 1.0, 1.6]) { _o.set(pos.x, feet + h, pos.z); const t = hitFirst(_o, _d, len + RAD); if (t && (!hit || t.distance < hit.distance)) hit = t; }
+    if (!hit) { pos.add(mv); break; }
+    const adv = Math.max(0, hit.distance - RAD); pos.addScaledVector(_d, adv);
+    nrm.copy(hit.face.normal); nrm.y = 0; if (nrm.lengthSq() < 1e-6) break; nrm.normalize(); if (nrm.dot(_d) > 0) nrm.negate();
+    mv.copy(_d).multiplyScalar(len - adv); mv.addScaledVector(nrm, -mv.dot(nrm));
+  }
+  for (const r of RING) { _o.set(pos.x, feet + 1.0, pos.z); const t = hitFirst(_o, r, RAD); if (t) pos.addScaledVector(r, -(RAD - t.distance)); }
+  _o.copy(pos); const g = hitFirst(_o, DOWN, EYE + 40); let grounded = false;
+  if (g) { const target = pos.y - g.distance + EYE; if (target >= pos.y - 0.03) { pos.y += (target - pos.y) * Math.min(1, dt * 12); vy = 0; grounded = true; } else { vy -= 9.8 * dt; pos.y += vy * dt; if (pos.y <= target) { pos.y = target; vy = 0; grounded = true; } } }
+  else { vy -= 9.8 * dt; pos.y += vy * dt; }
+  safeT = grounded ? safeT + dt : 0; if (safeT > 0.6) lastSafe.copy(pos);
+  if (pos.y < CFG.floorMin - 25) { pos.copy(lastSafe); vy = 0; }
+}
+
+/* ---------- loop ---------- */
+function size() { renderer.setSize(Math.round(innerWidth * DPR), Math.round(innerHeight * DPR), false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+function drawFrame(rt, W, H) {
+  const sc = (x, w) => { if (rt) { rt.scissorTest = true; rt.scissor.set(x, 0, w, H); rt.viewport.set(0, 0, W, H); } renderer.setScissor(x, 0, w, H); };
+  if (mode === 'split') {
+    const sx = Math.round(W * split);
+    renderer.autoClear = false; renderer.clear(); renderer.setScissorTest(true);
+    gWeb.visible = true; gHi.visible = false; sc(0, sx); renderer.render(scene, camera);
+    gWeb.visible = false; gHi.visible = true; sc(sx, W - sx); renderer.render(scene, camera);
+    if (rt) rt.scissorTest = false; renderer.setScissorTest(false); renderer.autoClear = true;
+  } else { gWeb.visible = mode === 'web'; gHi.visible = mode === 'hi'; renderer.render(scene, camera); }
+}
+async function capture(W, H) {          // test helper: render one frame off-screen and return linear RGBA floats
+  const rt = new THREE.RenderTarget(W, H, { type: THREE.FloatType }); const asp = camera.aspect; camera.aspect = W / H; camera.updateProjectionMatrix();
+  renderer.setRenderTarget(rt); drawFrame(rt, W, H); renderer.setRenderTarget(null);
+  const px = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H); rt.dispose(); camera.aspect = asp; camera.updateProjectionMatrix();
+  const u8 = new Uint8Array(px.buffer, px.byteOffset, px.byteLength); let bin = ''; for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+  return btoa(bin);
+}
+const clockT = { last: performance.now(), getDelta() { const n = performance.now(), d = (n - this.last) / 1000; this.last = n; return d; } }; let statT = 0, streamT = 0;
+function frame() {
+  const dt = Math.min(clockT.getDelta(), 0.05);
+  if (started && colliders.length) update(dt);
+  camera.position.copy(pos); camera.rotation.set(pitch, yaw, 0);
+  drawFrame(null, Math.round(innerWidth * DPR), Math.round(innerHeight * DPR));
+  frames++; const now = performance.now(); if (now - fpsT > 1000) { fps = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; }
+  statT += dt; streamT += dt;
+  if (statT > 1) { statT = 0; pollStats(); }
+  if (streamT > 1.5) { streamT = 0; streamChunks(); }
+}
+renderer.setAnimationLoop(frame);
+
+/* ---------- start ---------- */
+try { await loadWeb(); }
+catch (e) { $('#gmsg').innerHTML = `<span class="bad">${T.webFail} ${e.message || e}</span>`; throw e; }
+$('#gmsg').textContent = gpuOK ? (isTouch ? T.readyPhone : T.readyPC) : T.readyNoGPU;
+$('#gprog i').style.width = '100%';
+const st = $('#start'); st.disabled = false;
+st.addEventListener('click', () => { started = true; $('#gate').style.display = 'none'; canvas.focus(); tryLock(); toast(CFG.places[0].name); });
+streamChunks(); showStats();
+window.__vgcmp = { vg, renderer, scene, gHi, capture, setMode, placeAt: i => placeAt(CFG.places[i]), look: (y, p) => { yaw = y; pitch = p; }, chunks: () => chunks.map(c => !!c.mesh), stats: () => ({ fps, drawnHi, hiLoadedTris }) };
+</script>
+</body>
+</html>
