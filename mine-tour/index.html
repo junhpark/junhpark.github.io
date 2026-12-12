@@ -234,7 +234,8 @@ function addDetail(mat, k = 1) {
   vec3 dCol = texture2D(tWallD, uvX).rgb * dW.x + texture2D(tWallD, uvZ).rgb * dW.z
             + mix(texture2D(tWallD, uvYw).rgb, texture2D(tFloorD, uvYf).rgb, dFl) * dW.y;
   float dFade = dOn * dK * (1.0 - 0.7 * smoothstep(8.0, 45.0, distance(vWPos, cameraPosition)));
-  diffuseColor.rgb *= mix(vec3(1.0), dCol * 2.0, dFade);`)
+  diffuseColor.rgb *= mix(vec3(1.0), dCol * 2.0, dFade);
+  if (!gl_FrontFacing) diffuseColor.rgb *= 0.65;   // outer side of a scanned surface (portal stubs, gaps in walls) reads as rock in shade`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
     vec3 tX = texture2D(tWallN, uvX).xyz * 2.0 - 1.0, tZ = texture2D(tWallN, uvZ).xyz * 2.0 - 1.0;
@@ -321,6 +322,10 @@ function loadZone(k) {
           : { vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
         if (baked) { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); src.map.anisotropy = an; if (src.normalMap) src.normalMap.anisotropy = an; }
         if (src && src !== mat) src.dispose();
+        if (/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '')) {   // terrain seen from below (through a gap in a tunnel wall) stays dark
+          mat.side = THREE.DoubleSide; mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.06;'); };
+        }
+        if (!(/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || ''))) mat.side = THREE.DoubleSide;   // scanned surfaces are drawn from both sides
         o.material = mat; if (isFill) s.fillMats.push(mat);
         if (!(/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || ''))) addDetail(mat, hd ? 0.35 : baked ? 0.75 : 1);
         o.geometry.boundsTree = new MeshBVH(o.geometry);
