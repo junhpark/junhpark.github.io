@@ -171,7 +171,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 {
-const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.922,"x1":160.903,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.9,30.92,16.21]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":1.03,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA3.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb","sky":true},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb"}},"tex":{"wallD":"tex/wall_d.jpg","wallN":"tex/wall_n.jpg","floorD":"tex/floor_d.jpg","floorN":"tex/floor_n.jpg","wallSize":2.0,"floorSize":2.5}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
+const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.922,"x1":160.903,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.9,30.92,16.21]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":1.03,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA3.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb","sky":true,"links":[{"x":147.16,"y":-28.28,"floor":-3.75,"face":312,"w":3.2,"h":3.6,"to":"B","tx":-11.8,"ty":1.4,"tfloor":-0.12,"th":90,"t1":"Zone B · Level 220 ▶","t2":"Ramp continues here (not scanned) · walk in","arrive":"Arrived at Zone B (Level 220) · portal behind you leads back"}]},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb","links":[{"x":-13.7,"y":1.4,"floor":-0.1,"face":90,"w":3.2,"h":3.6,"to":"A","tx":145.0,"ty":-26.8,"tfloor":-3.94,"th":312,"t1":"◀ Zone A · Entrance","t2":"Ramp up to the entrance · walk in","arrive":"Arrived at Zone A (Entrance) · portal behind you leads to Zone B"}]}},"tex":{"wallD":"tex/wall_d.jpg","wallN":"tex/wall_n.jpg","floorD":"tex/floor_d.jpg","floorN":"tex/floor_n.jpg","wallSize":2.0,"floorSize":2.5}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
 const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, SPRINT = 11, FLY = 14;
 const $ = s => document.querySelector(s);
 const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
@@ -338,7 +338,7 @@ function setZoneUI(k) {
   document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === k));
   document.title = `Mine Explorer · ${Z.title} ${Z.sub}`;
     $('#mapbox').style.setProperty('--ar', (Z.map.w / Z.map.h).toFixed(3)); zoneImg(k); sizeMap();
-  renderer.toneMappingExposure = Z.exposure || 1.6;
+  renderer.toneMappingExposure = (Z.exposure || 1.6) * 1.1;
   skyZone = !!Z.sky; outAmt = outTarget = 0; applyOutdoor();
 }
 let ticket = 0;
@@ -355,7 +355,7 @@ async function switchZone(k) {
   try { await loadZone(k); }
   catch (e) { if (my === ticket) { progressUI(0, 'Could not load the model: ' + (e && e.message || e)); $('#zload').classList.remove('on'); if (started) toast('Could not load · please tap again'); } return; }
   if (my !== ticket) return;
-  scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats; setTerrain(true);
+  scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats; setTerrain(true); if (!s.portals) buildPortals(s);
   for (const m of fillMats) m.emissiveIntensity = fillOn ? 0.55 : 0;
   if (s.saved) { pos.copy(s.saved.p); lastSafe.copy(pos); yaw = s.saved.yaw; pitch = s.saved.pitch; vy = 0; }
   else { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); }
@@ -429,6 +429,71 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
+/* portals between zones: where the scan stops but the real ramp carries on to the other zone */
+const portalMats = []; let portalBusy = false;
+(() => { const d = document.createElement('div'); d.id = 'pflash';
+  d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 50%,rgba(220,250,255,.95),rgba(60,190,255,.75) 45%,rgba(10,30,60,.9))';
+  document.body.appendChild(d); })();
+function archPts(w, h, n) {          // doorway outline: straight sides, round top (left foot -> top -> right foot)
+  const r = w / 2, hs = h - r, pts = [];
+  for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector3(-r, hs * i / 6, 0));
+  for (let i = 1; i < n; i++) { const a = Math.PI - Math.PI * i / n; pts.push(new THREE.Vector3(Math.cos(a) * r, hs + Math.sin(a) * r, 0)); }
+  for (let i = 6; i >= 0; i--) pts.push(new THREE.Vector3(r, hs * i / 6, 0));
+  return pts;
+}
+function labelTex(t1, t2) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(8,20,30,.78)'; g.beginPath(); g.roundRect(8, 8, 1008, 240, 36); g.fill();
+  g.strokeStyle = 'rgba(110,225,255,.9)'; g.lineWidth = 6; g.stroke();
+  const F = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  g.fillStyle = '#eafcff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 92px ${F}`; g.fillText(t1, 512, 100); g.font = `500 44px ${F}`; g.fillStyle = '#9fe6ff'; g.fillText(t2, 512, 192);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function buildPortals(s) {
+  s.portals = [];
+  for (const L of (C.links || [])) {
+    const grp = new THREE.Group(), w = L.w || 3, h = L.h || 3.5, r = w / 2, hs = h - r;
+    const shape = new THREE.Shape(); shape.moveTo(-r, 0); shape.lineTo(-r, hs); shape.absarc(0, hs, r, Math.PI, 0, true); shape.lineTo(r, 0); shape.lineTo(-r, 0);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      uniforms: { t: { value: Math.random() * 10 }, sz: { value: new THREE.Vector2(w, h) }, c1: { value: new THREE.Color(0x0b5fa8) }, c2: { value: new THREE.Color(0x63e6ff) } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float t; uniform vec2 sz; uniform vec3 c1; uniform vec3 c2; varying vec2 vP; void main(){ vec2 p = (vP - vec2(0.0, sz.y * 0.5)) / (sz * 0.5); float r = length(p); float a = atan(p.y, p.x); float s1 = sin(a * 3.0 + r * 9.0 - t * 2.2) * 0.5 + 0.5; float s2 = sin(a * 5.0 - r * 15.0 + t * 3.3) * 0.5 + 0.5; vec3 col = mix(c1, c2, s1 * 0.65 + s2 * 0.35) * (0.55 + 0.8 * s1 * s2) + vec3(0.85, 0.97, 1.0) * pow(max(0.0, 1.0 - r), 5.0) * 0.9; gl_FragColor = vec4(col, 0.86); \n#include <colorspace_fragment>\n}' });
+    portalMats.push(mat);
+    const surf = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), mat); surf.renderOrder = 2; grp.add(surf);
+    const curve = new THREE.CatmullRomCurve3(archPts(w, h, 24), false, 'catmullrom', 0.2);
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.09, 10), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false, fog: false })));
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.2, 10), new THREE.MeshBasicMaterial({ color: 0x1aa7e0, transparent: true, opacity: 0.28, toneMapped: false, fog: false, depthWrite: false })));
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), new THREE.MeshBasicMaterial({ map: labelTex(L.t1, L.t2), transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    lab.position.set(0, h + 0.55, 0.02); grp.add(lab);
+    const glowL = new THREE.PointLight(0x5fd6ff, 4, 11, 1.2); glowL.position.set(0, h * 0.5, 1.0); grp.add(glowL);
+    const f = L.face * Math.PI / 180, n = new THREE.Vector3(Math.sin(f), 0, -Math.cos(f));
+    grp.position.set(L.x, L.floor, -L.y); grp.rotation.y = Math.PI - f;
+    s.group.add(grp); s.portals.push({ L, c: grp.position.clone(), n, side: new THREE.Vector3(-n.z, 0, n.x), w, h });
+  }
+}
+function checkPortals() {
+  const s = ZK && zs[ZK]; if (fly || portalBusy || !s || !s.portals) return;
+  for (const P of s.portals) {
+    const dx = pos.x - P.c.x, dz = pos.z - P.c.z, along = dx * P.n.x + dz * P.n.z, lat = dx * P.side.x + dz * P.side.z, fy = pos.y - EYE - P.c.y;
+    if (along < 0.7 && along > -1.2 && Math.abs(lat) < P.w / 2 + 0.2 && fy > -1.5 && fy < P.h) { usePortal(P.L); return; }
+  }
+}
+async function usePortal(L) {
+  portalBusy = true; const fl = $('#pflash'); fl.style.opacity = '1';
+  await new Promise(r => setTimeout(r, 260));
+  await switchZone(L.to);
+  if (ZK === L.to && colliders.length) { placeAt(L.tx, -L.ty, L.tfloor, L.th); toast(L.arrive); }
+  setTimeout(() => { fl.style.opacity = '0'; }, 150);
+  setTimeout(() => { portalBusy = false; }, 1500);
+}
+function drawPortalMarks(P, w) {
+  for (const L of (C.links || [])) {
+    const [a, b] = P(L.x, -L.y), s = Math.max(5, w / 90);
+    mctx.fillStyle = '#5fd6ff'; mctx.strokeStyle = '#06202c'; mctx.lineWidth = 2;
+    mctx.beginPath(); mctx.moveTo(a, b - s); mctx.lineTo(a + s, b); mctx.lineTo(a, b + s); mctx.lineTo(a - s, b); mctx.closePath(); mctx.fill(); mctx.stroke();
+  }
+}
 let terrOn = true, terrAuto = false;
 function setTerrain(on, auto) {
   terrOn = on; terrAuto = !on && !!auto; const s = ZK && zs[ZK]; if (!s) return;
@@ -505,6 +570,7 @@ function drawMap() {
     mctx.strokeStyle = 'rgba(255,90,31,.55)'; mctx.lineWidth = Math.max(1.5, w / 400); mctx.beginPath();
     let pen = false; for (const t of trail) { if (!t) { pen = false; continue; } const [a, b] = P(t[0], t[1]); pen ? mctx.lineTo(a, b) : mctx.moveTo(a, b); pen = true; } mctx.stroke();
   }
+  drawPortalMarks(P, w);
   if (!colliders.length) return;
   const [px, py] = P(pos.x, pos.z), ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), R = Math.max(26, w / 14), s = Math.max(5, w / 110);
   const g = mctx.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, 'rgba(255,224,170,.55)'); g.addColorStop(1, 'rgba(255,224,170,0)');
@@ -524,8 +590,9 @@ switchZone(CFG.order[0]);
 const clock = new THREE.Clock(); let mapT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
+  for (const m of portalMats) m.uniforms.t.value += dt;
   if (started && colliders.length) {
-    update(dt);
+    update(dt); checkPortals();
     const last = trail[trail.length - 1];
     if (!fly && (!last || Math.hypot(pos.x - last[0], pos.z - last[1]) > 0.6)) { trail.push([pos.x, pos.z]); if (trail.length > 5000) trail.shift(); }
   }
