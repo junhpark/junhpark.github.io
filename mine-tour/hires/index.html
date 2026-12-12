@@ -35,6 +35,7 @@ select{max-width:220px}select option{color:#000}
 #gate .warn{color:#ffd166}#gate .bad{color:#ff8a7a}
 #start{margin-top:14px;padding:10px 18px;font-size:15px;background:var(--hv);border-color:var(--hv);color:#140c07;font-weight:700}
 #start:disabled{opacity:.5;cursor:default}
+#hiload{display:none;border-color:var(--hi);color:var(--hi);font-weight:600}#hiload:disabled{opacity:.5}.touchgpu #hiload{display:inline-block}
 #gprog{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:12px;overflow:hidden}#gprog i{display:block;height:100%;width:0;background:var(--hv)}
 #joy{position:fixed;width:136px;height:136px;margin:-68px 0 0 -68px;border-radius:50%;border:2px solid rgba(236,230,220,.4);background:radial-gradient(circle,rgba(22,20,17,.15),rgba(22,20,17,.55));display:none;pointer-events:none;z-index:3}
 #joy.on{display:block}#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--hv)}
@@ -53,12 +54,13 @@ select{max-width:220px}select option{color:#000}
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
-<a id="back" class="pn" href="../">← Mine Explorer</a>
+<a id="back" class="pn" href="../" target="_top">← Mine Explorer</a>
 <div id="top" class="pn">
   <button data-m="split" aria-pressed="true">Split</button>
   <button data-m="web" aria-pressed="false">Current web model</button>
   <button data-m="hi" aria-pressed="false">High-res</button>
   <select id="places"><option value="">Go to…</option></select>
+  <button id="hiload">Load high-res</button>
 </div>
 <div id="lab"><div id="labL" class="pn"><b>Current web model</b><span id="labLs"></span></div><div id="labR" class="pn"><b>High-res</b><span id="labRs"></span></div></div>
 <div id="splitbar"></div>
@@ -68,7 +70,7 @@ select{max-width:220px}select option{color:#000}
 <div id="gate"><div class="card pn">
   <h1>Zone A high-res comparison · WebGPU virtual geometry</h1>
   <p>Left: the web model used in the explorer (about 0.7M triangles). Right: the full mesh before reduction (about 8.7M triangles) rendered as <b>virtual geometry</b>, which draws fine detail only where the screen needs it.</p>
-  <p>★ The 22 m section was meshed from an ~8 mm scan. The high-res data is about 120 MB, so Wi-Fi is recommended. Drag the centre line to move the split.</p>
+  <p>★ The 22 m section was meshed from an ~8 mm scan. On a PC the high-res data is about 140 MB, so Wi-Fi is recommended (phones fetch nearby chunks only, when asked). Drag the centre line to move the split.</p>
   <p id="gpu"></p>
   <p id="gmsg"></p>
   <div id="gprog"><i></i></div>
@@ -80,7 +82,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VirtualGeometry, loadVirtualMesh } from 'three-virtual-geometry';
 import { MeshBVH } from 'three-mesh-bvh';
 
-const CFG = {"text":{"M":"M","K":"0k","faces":"triangles","phoneVer":"phone version","loadingWeb":"Loading the current web model","hiLoaded":"High-res chunks","drawn":"Drawn","onScreen":"on screen","loading":"loading","chunkFail":"A high-res chunk failed to load","webFail":"Could not load the model:","gpuYes":"WebGPU available · the high-res virtual geometry can run.","gpuNo":"This browser has no WebGPU, so the high-res side cannot be shown. Use the latest Chrome or Edge on PC, Safari on iOS 26 or later, or the latest Chrome on Android.","gpuShort":"no WebGPU","readyPC":"Ready · click the view to capture the mouse. W A S D to move, Shift to sprint, 1/2/3 switch views. High-res chunks stream in nearest first.","readyPhone":"Ready · left thumb to move, drag on the right to look. On phones only nearby chunks are loaded to save memory.","readyNoGPU":"Ready · this browser can only show the current web model."},"exposure":1.133,"web":"../zoneA/model.glb","webM":"../zoneA/model_mobile.glb","chunks":[{"url":"vgeo/c0.vgeo","min":[-99.91999816894531,-244.32000732421875,-1.2400000095367432],"max":[-11.899999618530273,-174.0399932861328,15.720000267028809],"tris":1087712,"bytes":18040904},{"url":"vgeo/c1.vgeo","min":[-99.72000122070312,-174.25,-3.240000009536743],"max":[-11.899999618530273,-107.44999694824219,15.680000305175781],"tris":1087090,"bytes":17793240},{"url":"vgeo/c2.vgeo","min":[-12.050000190734863,-237.8000030517578,-3.299999952316284],"max":[67.83999633789062,-114.08000183105469,15.960000038146973],"tris":1087399,"bytes":17927764},{"url":"vgeo/c3.vgeo","min":[-12.039999961853027,-114.26000213623047,-3.1500000953674316],"max":[72.47000122070312,-107.45999908447266,15.670000076293945],"tris":1087398,"bytes":17199780},{"url":"vgeo/c4.vgeo","min":[-35.099998474121094,-107.6500015258789,-3.3299999237060547],"max":[71.81999969482422,-89.83999633789062,15.770000457763672],"tris":1087530,"bytes":17305328},{"url":"vgeo/c5.vgeo","min":[-39.77000045776367,-90.0199966430664,-4.889999866485596],"max":[71.8499984741211,30.889999389648438,16.219999313354492],"tris":1087269,"bytes":18360088},{"url":"vgeo/c6.vgeo","min":[71.62999725341797,-107.55999755859375,-4.269999980926514],"max":[104.44999694824219,-51.709999084472656,5.090000152587891],"tris":1087400,"bytes":17209228},{"url":"vgeo/c7.vgeo","min":[71.63999938964844,-51.91999816894531,-5.639999866485596],"max":[156.9199981689453,30.920000076293945,7.110000133514404],"tris":1087399,"bytes":17578608}],"places":[{"name":"★ 8 mm ultra-high-res section (SE straight drift)","x":63.36,"y":-112.94,"floor":-3.1,"heading":36.4},{"name":"★ 8 mm section · close to the wall","x":68.3,"y":-105.4,"floor":-3.08,"heading":126.4,"pitch":-0.12},{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"floorMin":-5.66,"loadRadius":70,"dropRadius":110}, T = CFG.text;
+const CFG = {"text":{"M":"M","K":"0k","faces":"triangles","phoneVer":"phone version","loadingWeb":"Loading the current web model","hiLoaded":"High-res chunks","drawn":"Drawn","onScreen":"on screen","loading":"loading","chunkFail":"A high-res chunk failed to load","webFail":"Could not load the model:","gpuYes":"WebGPU available · the high-res virtual geometry can run.","gpuNo":"This browser has no WebGPU, so the high-res side cannot be shown. Use the latest Chrome or Edge on PC, Safari on iOS 26 or later, or the latest Chrome on Android.","gpuShort":"no WebGPU","readyPC":"Ready · click the view to capture the mouse. W A S D to move, Shift to sprint, 1/2/3 switch views. High-res chunks stream in nearest first.","readyPhone":"Ready · on phones the page opens with the current model only. Tap “Load high-res” at the top to fetch the 2 nearest chunks (about 35 MB) and switch to the split view. Left thumb to move, drag on the right to look.","hiBtn":"Load high-res","hiBtnMore":"1 more nearby","hiFull":"High-res: max","hiAsk":"Tap “Load high-res” at the top","hiMax":"Phones show at most 3 chunks. Reopen the page to look at another area.","hiNone":"No more high-res chunks near here.","hiHint":"Tap “Load high-res” to see this spot in high resolution.","gpuLost":"The GPU ran out of memory and the high-res view stopped. Please reopen the page.","readyNoGPU":"Ready · this browser can only show the current web model."},"exposure":1.133,"web":"../zoneA/model.glb","webM":"../zoneA/model_mobile.glb","chunks":[{"url":"vgeo/c0.vgeo","min":[-99.91999816894531,-244.32000732421875,-1.2400000095367432],"max":[-11.899999618530273,-174.0399932861328,15.720000267028809],"tris":1087712,"bytes":18040904,"wrapped":false},{"url":"vgeo/c1.vgeo","min":[-99.72000122070312,-174.25,-3.240000009536743],"max":[-11.899999618530273,-107.44999694824219,15.680000305175781],"tris":1087090,"bytes":17793240,"wrapped":false},{"url":"vgeo/c2.vgeo","min":[-12.050000190734863,-237.8000030517578,-3.299999952316284],"max":[67.83999633789062,-114.08000183105469,15.960000038146973],"tris":1087399,"bytes":17927764,"wrapped":false},{"url":"vgeo/c3.vgeo","min":[-12.039999961853027,-114.26000213623047,-3.1500000953674316],"max":[72.47000122070312,-107.45999908447266,15.670000076293945],"tris":1087398,"bytes":17199780,"wrapped":false},{"url":"vgeo/c4.vgeo","min":[-35.099998474121094,-107.6500015258789,-3.3299999237060547],"max":[71.81999969482422,-89.83999633789062,15.770000457763672],"tris":1087530,"bytes":17305328,"wrapped":false},{"url":"vgeo/c5.vgeo","min":[-39.77000045776367,-90.0199966430664,-4.889999866485596],"max":[71.8499984741211,30.889999389648438,16.219999313354492],"tris":1087269,"bytes":18360088,"wrapped":false},{"url":"vgeo/c6.vgeo","min":[71.62999725341797,-107.55999755859375,-4.269999980926514],"max":[104.44999694824219,-51.709999084472656,5.090000152587891],"tris":1087400,"bytes":17209228,"wrapped":false},{"url":"vgeo/c7.vgeo","min":[71.63999938964844,-51.91999816894531,-5.639999866485596],"max":[156.9199981689453,30.920000076293945,7.110000133514404],"tris":1087399,"bytes":17578608,"wrapped":false}],"places":[{"name":"★ 8 mm ultra-high-res section (SE straight drift)","x":63.36,"y":-112.94,"floor":-3.1,"heading":36.4},{"name":"★ 8 mm section · close to the wall","x":68.3,"y":-105.4,"floor":-3.08,"heading":126.4,"pitch":-0.12},{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"floorMin":-5.66,"phoneRadius":30,"phoneMax":3,"phoneStep":2}, T = CFG.text;
 const $ = s => document.querySelector(s);
 const isTouch = matchMedia('(pointer:coarse)').matches || (('ontouchstart' in window) && Math.min(innerWidth, innerHeight) < 900);
 const canvas = $('#view');
@@ -95,6 +97,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.setClearColor(0x0d0c0a, 1);
 await renderer.init();
 const gpuOK = hasGPU && renderer.backend && renderer.backend.isWebGPUBackend === true;
+let gpuLost = false;
+try { const dev = gpuOK && renderer.backend.device; if (dev && dev.lost) dev.lost.then(info => { if (info && info.reason === 'destroyed') return; gpuLost = true; hiWanted = false; const g = document.getElementById('gate'); g.style.display = 'flex'; document.getElementById('gmsg').innerHTML = `<span class="bad">${T.gpuLost}</span>`; const b = document.getElementById('start'); if (b) b.style.display = 'none'; }); } catch (_) {}
 $('#gpu').innerHTML = gpuOK ? T.gpuYes : `<span class="bad">${T.gpuNo}</span>`;
 if (!gpuOK) { document.querySelector('[data-m=split]').disabled = true; document.querySelector('[data-m=hi]').disabled = true; }
 
@@ -131,39 +135,60 @@ async function loadWeb() {
 }
 
 /* ---------- virtual geometry (high-res) ---------- */
-const vg = gpuOK ? new VirtualGeometry({ maxTriangles: isTouch ? 3_000_000 : 8_000_000 }) : null;
+// budgets: this page casts no shadows, so the shadow index buffer is kept tiny (the default is 4M triangles = 48 MB on CPU and GPU);
+// the draw buffer only has to hold what one frame shows, far less on a phone
+const vg = gpuOK ? new VirtualGeometry({ maxTriangles: isTouch ? 1_200_000 : 6_000_000, maxShadowTriangles: 3 }) : null;
+if (gpuOK && isTouch) document.body.classList.add('touchgpu');
 const ZUP = new THREE.Matrix4().makeRotationX(-Math.PI / 2), MATS = new Float32Array(16); ZUP.toArray(MATS);
-const chunks = CFG.chunks.map(c => ({ ...c, mesh: null, busy: false }));
+const chunks = CFG.chunks.map(c => ({ ...c, mesh: null, busy: false, failed: false }));
 const totalHi = chunks.reduce((a, c) => a + c.tris, 0), totalBytes = chunks.reduce((a, c) => a + c.bytes, 0);
 function chunkDist(c) { const X = pos.x, Y = -pos.z; const dx = Math.max(c.min[0] - X, 0, X - c.max[0]), dy = Math.max(c.min[1] - Y, 0, Y - c.max[1]); return Math.hypot(dx, dy); }
 let loadingChunk = false, curBytes = 0;
 async function loadChunk(c) {
-  c.busy = true; loadingChunk = true;
+  c.busy = true; loadingChunk = true; let buf = null;
   try {
-    const buf = await fetchBytes(c.url, (f, b) => { curBytes = b; showStats(); });
+    buf = await fetchBytes(c.url, (f, b) => { curBytes = b; showStats(); });
+    if (c.wrapped) {            // .vgeo carried inside a minimal .glb container (BIN chunk)
+      const dv = new DataView(buf), jl = dv.getUint32(12, true), bl = dv.getUint32(20 + jl, true);
+      const js = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))); buf = buf.slice(28 + jl, 28 + jl + (js.extras && js.extras.vgeoBytes || bl));
+    }
     const data = await loadVirtualMesh(buf);
     const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 });     // vertex colours are applied by the virtual mesh itself
     // pause drawing, add the mesh, compile, resume: drawing a frame before the new mesh is compiled stops the virtual geometry (library 0.1.3)
     renderer.setAnimationLoop(null);
     try {
       c.mesh = vg.createMesh(data, mat, { matrices: MATS.slice() }); gHi.add(c.mesh);
+      // the pool now holds its own copy: drop the decoded arrays (about 60 MB per chunk) that the mesh would otherwise keep; only bounds and stats are read later
+      for (const k of ['positions', 'normals', 'colors', 'indices', 'meshletVertices', 'meshletTriangles']) if (data[k] && data[k].length) data[k] = new data[k].constructor(0);
       const vis = gHi.visible; gHi.visible = true; await vg.compileAsync(renderer, scene, camera); gHi.visible = vis;
     } finally { renderer.setAnimationLoop(frame); }
     hiLoadedTris += c.tris; hiLoadedBytes += c.bytes;
-  } catch (e) { console.error(e); toast(T.chunkFail); }
-  c.busy = false; loadingChunk = false; curBytes = 0; showStats();
+    if (isTouch && !modeTouched && mode === 'web') setMode('split');
+  } catch (e) { console.error(e); c.failed = true; toast(T.chunkFail); }
+  buf = null; c.busy = false; loadingChunk = false; curBytes = 0; showStats();
 }
-async function unloadChunk(c) {
-  if (!c.mesh) return; loadingChunk = true; renderer.setAnimationLoop(null);
-  try { gHi.remove(c.mesh); try { c.mesh.dispose(vg); } catch (_) {} c.mesh = null; hiLoadedTris -= c.tris; hiLoadedBytes -= c.bytes; if (gHi.children.length) await vg.compileAsync(renderer, scene, camera); }
-  finally { renderer.setAnimationLoop(frame); loadingChunk = false; }
-}
+let hiWanted = !isTouch, phoneTarget = 0;
+function chunksNear(r) { return chunks.filter(c => !c.mesh && !c.busy && !c.failed && chunkDist(c) < r).sort((a, b) => chunkDist(a) - chunkDist(b)); }
 function streamChunks() {
-  if (!vg || loadingChunk) return;
-  if (isTouch) { const far = chunks.find(c => c.mesh && chunkDist(c) > CFG.dropRadius); if (far) { unloadChunk(far); return; } }
-  const want = chunks.filter(c => !c.mesh && !c.busy && (!isTouch || chunkDist(c) < CFG.loadRadius)).sort((a, b) => chunkDist(a) - chunkDist(b));
+  if (!vg || loadingChunk || !hiWanted) return;
+  const loaded = chunks.filter(c => c.mesh).length;
+  if (isTouch) {
+    if (loaded >= phoneTarget) return;
+    const want = chunksNear(CFG.phoneRadius);
+    if (want.length) loadChunk(want[0]); else phoneTarget = loaded;
+    return;
+  }
+  const want = chunks.filter(c => !c.mesh && !c.busy && !c.failed).sort((a, b) => chunkDist(a) - chunkDist(b));
   if (want.length) loadChunk(want[0]);
 }
+function phoneLoad() {            // phones: the button asks for the nearest chunks, a few at a time, up to a cap
+  if (!vg) return;
+  const loaded = chunks.filter(c => c.mesh).length;
+  if (loaded >= CFG.phoneMax) { toast(T.hiMax); return; }
+  if (!chunksNear(CFG.phoneRadius).length) { toast(T.hiNone); return; }
+  hiWanted = true; phoneTarget = Math.min(CFG.phoneMax, loaded + CFG.phoneStep); streamChunks(); showStats();
+}
+$('#hiload').addEventListener('click', () => { phoneLoad(); canvas.focus(); });
 let drawnHi = 0;
 async function pollStats() { if (vg && gHi.visible !== false && hiLoadedTris) { try { const s = await vg.readStats(renderer); drawnHi = s.drawnTriangles || 0; } catch (_) {} } showStats(); }
 let fps = 0, frames = 0, fpsT = performance.now();
@@ -174,17 +199,18 @@ function showStats() {
   if (gpuOK && drawnHi) parts.push(`${T.drawn} <b>${fmt(drawnHi)}</b> / ${fmt(hiLoadedTris)}`);
   $('#st').innerHTML = parts.join(' · ');
   $('#bar i').style.width = gpuOK ? (((hiLoadedBytes + curBytes) / totalBytes) * 100).toFixed(1) + '%' : '0';
-  $('#labRs').textContent = gpuOK ? `${fmt(totalHi)} ${T.faces}` + (drawnHi ? ` · ${T.onScreen} ${fmt(drawnHi)}` : '') + (nLoaded < chunks.length ? ` · ${T.loading} ${nLoaded}/${chunks.length}` : '') : T.gpuShort;
+  $('#labRs').textContent = !gpuOK ? T.gpuShort : (isTouch && !nLoaded && !loadingChunk) ? T.hiAsk : `${fmt(totalHi)} ${T.faces}` + (drawnHi ? ` · ${T.onScreen} ${fmt(drawnHi)}` : '') + (loadingChunk ? ` · ${T.loading} ${nLoaded}/${chunks.length}` : '');
+  const hb = $('#hiload'); if (hb) { hb.disabled = loadingChunk || nLoaded >= CFG.phoneMax; hb.textContent = loadingChunk ? T.loading + '…' : nLoaded >= CFG.phoneMax ? T.hiFull : nLoaded ? T.hiBtnMore : T.hiBtn; }
 }
 
 /* ---------- view modes ---------- */
-let mode = gpuOK ? 'split' : 'web', split = 0.5;
+let mode = gpuOK && !isTouch ? 'split' : 'web', split = 0.5, modeTouched = false;
 function setMode(m) {
   if (!gpuOK && m !== 'web') return; mode = m;
   document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   document.body.classList.toggle('single', m !== 'split');
 }
-document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.m); canvas.focus(); }));
+document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { modeTouched = true; setMode(b.dataset.m); canvas.focus(); }));
 function setSplit(f) { split = Math.min(0.92, Math.max(0.08, f)); document.documentElement.style.setProperty('--sx', (split * 100).toFixed(2) + '%'); }
 setSplit(0.5); setMode(mode);
 let splitDrag = null;
@@ -198,7 +224,7 @@ CFG.places.forEach((p, i) => { const o = document.createElement('option'); o.val
 const pos = new THREE.Vector3(), lastSafe = new THREE.Vector3(); let yaw = 0, pitch = 0, vy = 0, safeT = 0;
 const EYE = 1.7, RAD = 0.35, STEP = 0.55, RUN = 6.5, SPRINT = 11;
 function placeAt(p) { pos.set(p.x, p.floor + EYE, -p.y); lastSafe.copy(pos); vy = 0; yaw = -p.heading * Math.PI / 180; pitch = p.pitch || 0; }
-sel.addEventListener('change', e => { const p = CFG.places[+e.target.value]; if (p) { placeAt(p); toast(p.name); streamChunks(); } e.target.value = ''; canvas.focus(); });
+sel.addEventListener('change', e => { const p = CFG.places[+e.target.value]; if (p) { placeAt(p); toast(p.name); if (isTouch && vg && !chunks.some(c => c.mesh && chunkDist(c) < CFG.phoneRadius)) setTimeout(() => toast(T.hiHint), 1600); streamChunks(); } e.target.value = ''; canvas.focus(); });
 placeAt(CFG.places[0]);
 
 /* ---------- input ---------- */
