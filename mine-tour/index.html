@@ -218,14 +218,14 @@ function loadDetail() {
   const t = n => { const x = L.load(texURL(n)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.colorSpace = THREE.NoColorSpace; x.anisotropy = an; return x; };
   return (detailTex = { wallD: t('wallD'), wallN: t('wallN'), floorD: t('floorD'), floorN: t('floorN') });
 }
-function addDetail(mat) {
+function addDetail(mat, k = 1) {
   const T = loadDetail(); if (!T) return;
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { tWallD: { value: T.wallD }, tWallN: { value: T.wallN }, tFloorD: { value: T.floorD }, tFloorN: { value: T.floorN },
-      dScale: { value: new THREE.Vector2(1 / TEXCFG.wallSize, 1 / TEXCFG.floorSize) }, dOn: detailOn });
+      dScale: { value: new THREE.Vector2(1 / TEXCFG.wallSize, 1 / TEXCFG.floorSize) }, dOn: detailOn, dK: { value: k } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNrm;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWallD, tWallN, tFloorD, tFloorN; uniform vec2 dScale; uniform float dOn; varying vec3 vWPos; varying vec3 vWNrm;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWallD, tWallN, tFloorD, tFloorN; uniform vec2 dScale; uniform float dOn, dK; varying vec3 vWPos; varying vec3 vWNrm;')
       .replace('#include <color_fragment>', `#include <color_fragment>
   vec3 dN = normalize(vWNrm); vec3 dW = pow(abs(dN), vec3(4.0)); dW /= (dW.x + dW.y + dW.z);
   float dFl = smoothstep(0.45, 0.8, dN.y);
@@ -233,14 +233,18 @@ function addDetail(mat) {
   vec2 uvYw = vec2(vWPos.x, vWPos.z) * dScale.x + 0.61, uvYf = vec2(vWPos.x, vWPos.z) * dScale.y;
   vec3 dCol = texture2D(tWallD, uvX).rgb * dW.x + texture2D(tWallD, uvZ).rgb * dW.z
             + mix(texture2D(tWallD, uvYw).rgb, texture2D(tFloorD, uvYf).rgb, dFl) * dW.y;
-  float dFade = dOn * (1.0 - 0.7 * smoothstep(8.0, 45.0, distance(vWPos, cameraPosition)));
+  float dFade = dOn * dK * (1.0 - 0.7 * smoothstep(8.0, 45.0, distance(vWPos, cameraPosition)));
   diffuseColor.rgb *= mix(vec3(1.0), dCol * 2.0, dFade);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
     vec3 tX = texture2D(tWallN, uvX).xyz * 2.0 - 1.0, tZ = texture2D(tWallN, uvZ).xyz * 2.0 - 1.0;
     vec3 tY = mix(texture2D(tWallN, uvYw).xyz, texture2D(tFloorN, uvYf).xyz, dFl) * 2.0 - 1.0;
     tX.xy *= dFade; tY.xy *= dFade; tZ.xy *= dFade;
-    vec3 nX = vec3(tX.xy + dN.zy, abs(tX.z) * dN.x), nY = vec3(tY.xy + dN.xz, abs(tY.z) * dN.y), nZ = vec3(tZ.xy + dN.xy, abs(tZ.z) * dN.z);
+    vec3 nB = dN;
+    #ifdef USE_NORMALMAP_OBJECTSPACE
+    nB = normalize((vec4(normal, 0.0) * viewMatrix).xyz);     // baked high-res normal, back to world space
+    #endif
+    vec3 nX = vec3(tX.xy + nB.zy, abs(tX.z) * nB.x), nY = vec3(tY.xy + nB.xz, abs(tY.z) * nB.y), nZ = vec3(tZ.xy + nB.xy, abs(tZ.z) * nB.z);
     vec3 nW = normalize(nX.zyx * dW.x + nY.xzy * dW.y + nZ.xyz * dW.z);
     normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
   }`);
@@ -311,9 +315,14 @@ function loadZone(k) {
       gltf.scene.traverse(o => {
         if (!o.isMesh) return;
         const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
-        const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
+        const src = o.material, baked = !!(src && src.map), hd = /_hd/.test(o.name) || /_hd/.test(o.parent && o.parent.name || '');
+        const mat = new THREE.MeshStandardMaterial(baked
+          ? { map: src.map, normalMap: src.normalMap || null, normalMapType: THREE.ObjectSpaceNormalMap, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 }
+          : { vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
+        if (baked) { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); src.map.anisotropy = an; if (src.normalMap) src.normalMap.anisotropy = an; }
+        if (src && src !== mat) src.dispose();
         o.material = mat; if (isFill) s.fillMats.push(mat);
-        if (!(/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || ''))) addDetail(mat);
+        if (!(/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || ''))) addDetail(mat, hd ? 0.35 : baked ? 0.75 : 1);
         o.geometry.boundsTree = new MeshBVH(o.geometry);
         const isTerr = /terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '');
         if (isTerr) { s.terr.push(o); s.terrCol.push(o.geometry.boundsTree); } else s.scanCol.push(o.geometry.boundsTree);
