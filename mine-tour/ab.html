@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d0c0a">
+<title>Mine Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm field instrument, few words, numbers first
+   IDEA: a miner's cap-lamp view with a survey plan sheet clipped to the corner
+   PICTURE: the live 3D gallery fills the screen; the plan (minimap) is the second picture
+   COLOUR and TYPE: rock-dark ground, bone-white ink, hi-vis orange for "you are here"; Barlow Condensed numbers, IBM Plex Sans KR text
+   LAYOUT: full-bleed view, readout top-left, plan top-right, tool strip bottom; stacks smaller under 600px */
+:root{color-scheme:dark;--bg:#0d0c0a;--panel:rgba(22,20,17,.86);--line:rgba(236,230,220,.16);--ink:#ece6dc;--dim:#a79f93;--hv:#ff5a1f;--fill:#d23aa0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(6px)}
+#hud{top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));padding:8px 8px 8px 14px;display:flex;align-items:center;gap:14px}
+#hud h1{margin:0;white-space:nowrap;font:600 22px/1.1 "Barlow Condensed","IBM Plex Sans",sans-serif;letter-spacing:.01em}
+#mode{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--hv);color:#140c07;font:600 13px/1.5 "IBM Plex Sans",sans-serif;vertical-align:2px}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;margin-top:6px}
+.read b{display:block;font:600 22px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--dim)}
+#floorline{margin-top:6px;font-size:13px;color:var(--dim)}
+#mapbox{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));padding:8px;width:min(340px,42vw,calc(48vh * var(--ar,1.5)))}
+#mapbox.big{top:calc(64px + env(safe-area-inset-top));width:min(1100px,calc(100vw - 28px),calc((100vh - 130px) * var(--ar,1.5)))}
+#map{display:block;width:100%;height:auto;border-radius:6px;cursor:crosshair;background:#14120f}
+.maphead{display:none;justify-content:flex-end;margin:0 2px 6px}#mapbox.big .maphead{display:flex}
+#bar{left:50%;bottom:14px;transform:translateX(-50%);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 28px)}
+button,select{font:600 14px/1 "IBM Plex Sans",sans-serif;color:var(--ink);background:#26221d;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{border-color:rgba(236,230,220,.4)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hv);outline-offset:2px}
+button[aria-pressed=true]{background:var(--hv);color:#140c07;border-color:var(--hv)}
+#fullbtn{display:inline-flex;align-items:center;gap:7px}#hireslink{display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;white-space:nowrap}#hireslink:hover{border-color:#5fd6ff;color:#5fd6ff}#fullbtn svg{width:17px;height:17px;flex:none}#fullbtn[aria-pressed=true]{background:#26221d;color:var(--ink);border-color:var(--line)}
+.small{min-height:30px;padding:0 9px;font-size:13px}
+label.exp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:0 6px}
+input[type=range]{accent-color:var(--hv);width:110px}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,226,180,.10),rgba(13,12,10,.92) 60%);z-index:5}
+#gate .card{width:min(520px,calc(100vw - 32px));padding:26px 26px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+#gate h2{margin:0 0 4px;font:600 36px/1.05 "Barlow Condensed","IBM Plex Sans",sans-serif}
+#gate p{margin:6px 0;color:var(--dim)}
+.prog{height:6px;border-radius:99px;background:#2b2621;overflow:hidden;margin:16px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--hv);transition:width .2s}
+#start{width:100%;margin-top:14px;min-height:48px;font-size:16px;background:var(--hv);color:#140c07;border-color:var(--hv)}
+#start:disabled{opacity:.45;cursor:wait}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:14px;font-size:14px}
+kbd{font:600 13px/1 "Barlow Condensed",sans-serif;background:#2b2621;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;white-space:nowrap}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);font-size:13px;color:var(--dim);background:rgba(13,12,10,.6);padding:4px 10px;border-radius:6px;display:none;white-space:nowrap}
+body.locked #hint{display:block}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(236,230,220,.7);pointer-events:none}
+/* touch game controls */
+#joy{position:fixed;width:136px;height:136px;margin:-68px 0 0 -68px;border-radius:50%;border:2px solid rgba(236,230,220,.4);background:radial-gradient(circle,rgba(22,20,17,.15),rgba(22,20,17,.55));display:none;pointer-events:none;z-index:3}
+#joy.on{display:block}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--hv);box-shadow:0 2px 0 3px rgba(20,12,7,.45),inset 0 -6px 0 rgba(0,0,0,.18)}
+#joy.run{border-color:#ffd166}#joy.run i{background:#ffd166}
+#joyhint{position:fixed;left:calc(26px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:2px dashed rgba(236,230,220,.28);display:none;place-items:center;text-align:center;color:var(--dim);font-size:12px;line-height:1.3;pointer-events:none}
+.touch #joyhint{display:grid}.touch.joying #joyhint{display:none}
+#lookhint{position:fixed;right:calc(120px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));color:var(--dim);font-size:12px;display:none;pointer-events:none}
+.touch #lookhint{display:block}.touch.looked #lookhint{display:none}
+#tbtns{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:10px;align-items:center;z-index:3}
+.touch #tbtns{display:flex}
+.tb{width:66px;height:66px;border-radius:50%;padding:0;font-size:13px;background:rgba(38,34,29,.82);touch-action:none}
+#upbtn,#downbtn{display:none;width:56px;height:56px}.flying #upbtn,.flying #downbtn{display:inline-block}
+#rotate{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:14px;display:none;z-index:4;pointer-events:none;text-align:center}
+#rotate.on{display:block}
+.touchonly{display:none}.touch .touchonly{display:revert}.touch .keys.touchonly{display:grid}.touch .deskonly{display:none}
+.touch #hud{padding:5px 5px 5px 12px;gap:10px}.touch #hud h1{font-size:18px}.touch #fullbtn{min-height:36px;padding:0 10px;font-size:13px}.touch .read{grid-template-columns:repeat(3,auto);gap:0 12px;margin-top:3px}
+.touch .read b{font-size:17px}.touch .read span{font-size:11px}.touch #floorline,.touch #hint{display:none!important}
+.touch #mapbox{width:min(230px,30vw,calc(46vh * var(--ar,1.5)));padding:5px}.touch .maphead{display:none}.touch #mapbox.big{width:min(920px,calc(100vw - 28px))}.touch #mapbox.big .maphead{display:flex}
+.touch #bar{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px;gap:3px;flex-wrap:nowrap}.touch #bar button,.touch #bar select{min-height:38px;padding:0 9px;font-size:13px}.touch #bar select{max-width:84px}.touch label.exp{display:none}
+.touch #mapbox.big{width:min(920px,calc(100vw - 28px),calc((100dvh - 64px) * var(--ar,1.5)))}
+.touch #mapbox.big{right:50%;transform:translateX(50%);top:calc(14px + env(safe-area-inset-top))}
+.touch button,.touch select{-webkit-tap-highlight-color:transparent}.touch .tb:focus,.touch .tb:focus-visible{outline:none}
+.touch .tb[aria-pressed="true"]{background:var(--hv);color:#1a0f08;border-color:transparent}
+#rotate{word-break:keep-all}.touch #mode{display:none}
+@media (orientation:portrait){.touch #bar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px)}.touch #mapbox{top:calc(120px + env(safe-area-inset-top))}}
+.touch #toast{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}
+.mapopen #bar,.mapopen #joyhint,.mapopen #tbtns,.mapopen #lookhint,.mapopen #hud{display:none!important}
+.legend{display:none;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.legend.on{display:flex}.legend i{width:12px;height:12px;border-radius:3px;background:var(--fill)}
+@media (max-width:600px){
+  #hud h1{font-size:18px}.read b{font-size:18px}#floorline{display:none}
+  #mapbox{width:150px;padding:5px}
+  #bar{bottom:8px;gap:4px;padding:6px}button,select{min-height:38px;padding:0 9px;font-size:13px}label.exp{display:none}
+}
+@media (prefers-reduced-motion:reduce){.prog i,#toast{transition:none}}
+
+/* zone switch: top centre on desktop, under the title on phones */
+#zones{top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px;display:flex;gap:4px;z-index:4}
+#zones button,.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;font-size:15px}
+#zones small,.seg small{font-weight:400;font-size:12px;opacity:.75}
+#zones button[aria-pressed=true] small,.seg button[aria-pressed=true] small{opacity:.85}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.seg button{justify-content:center;min-height:44px}
+.nofill #fillbtn,.nofill #legend{display:none!important}
+#zload{left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 18px;width:min(320px,calc(100vw - 40px));display:none;z-index:6;text-align:center}
+#zload.on{display:block}#zload b{font:600 22px/1.1 "Barlow Condensed","IBM Plex Sans",sans-serif}#zload span{font-size:13px;color:var(--dim)}#zload .prog{margin:12px 0 6px}
+.touch #zones{top:calc(68px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));transform:none;padding:3px;gap:3px}
+.mapopen #zones{display:none!important}
+.touch #zones button{min-height:34px;padding:0 10px;font-size:13px;gap:4px}.touch #zones small{font-size:11px}
+#gate .card{max-height:calc(100dvh - 20px);overflow:auto}
+@media (max-height:500px){.touch #gate .keys{display:none!important}.touch #gate p{margin:4px 0}.touch #gate .prog{margin:10px 0 4px}#start{margin-top:10px}}
+.touch #gate .card{padding:16px 18px}.touch #gate h2{font-size:26px}.touch #gate .keys{margin-top:8px;font-size:13px}.touch .seg{margin-top:8px}.touch .seg button{min-height:40px}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D tunnel view"></canvas>
+<div id="cross"></div>
+
+<section id="hud" class="panel">
+  <h1>Mine Explorer</h1>
+  <button id="fullbtn" aria-pressed="false" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fslabel">Full screen</span></button>
+  <a id="hireslink" href="hires/" title="Zone A high-res comparison (WebGPU virtual geometry)">High-res ✦</a>
+</section>
+
+<section id="mapbox" class="panel">
+  <div class="maphead"><button class="small" id="bigbtn" aria-pressed="false" title="Close map (M)">Close</button></div>
+  <canvas id="map" width="680" height="440" aria-label="Map: tap a tunnel to go there"></canvas>
+</section>
+
+<div id="zones" class="panel" role="group" aria-label="Choose a zone">
+  <button data-z="A" aria-pressed="false" title="1">Zone A<small>Entrance</small></button>
+  <button data-z="B" aria-pressed="false" title="2">Zone B<small>Level 220</small></button>
+</div>
+
+<div id="joy" aria-hidden="true"><i></i></div>
+<div id="joyhint" aria-hidden="true">Left thumb<br>to move</div>
+<div id="lookhint" aria-hidden="true">Drag on the right to look around</div>
+<div id="rotate">Turn your phone sideways for a wider view</div>
+<div id="toast" role="status"></div>
+<div id="zload" class="panel" role="status"><b id="zltitle">Loading</b><div class="prog"><i id="zlbar"></i></div><span id="zlmsg"></span></div>
+<div id="hint">Mouse locked · press <kbd>Esc</kbd> to use the map and buttons</div>
+
+<div id="gate">
+  <div class="card">
+    <h2>Mine Explorer</h2>
+    <p>Walk through 3D scans of Korea’s smart-mining test-mine tunnels. Pick a zone to start; you can switch between Zone A and Zone B at any time with the zone buttons.</p>
+    <div id="gzones" class="seg" role="group" aria-label="Starting zone">
+      <button data-z="A" aria-pressed="false">Zone A<small>Entrance</small></button>
+      <button data-z="B" aria-pressed="false">Zone B<small>Level 220</small></button>
+    </div>
+    <div class="prog"><i id="pbar"></i></div>
+    <p id="pmsg">Loading the model…</p>
+    <div class="keys touchonly">
+      <kbd>Left thumb</kbd><span>A joystick appears where you touch. Push further to go faster</span>
+      <kbd>Right thumb</kbd><span>Drag the screen to look around (both thumbs at once is fine)</span>
+      <kbd>Map</kbd><span>Tap the map at the top right to enlarge it, then tap where you want to go</span>
+      <kbd>Zones</kbd><span>Switch between Zone A and Zone B with the buttons at the top left</span>
+      <kbd>Full screen</kbd><span>Tap the button next to the title for a bigger view</span>
+    </div>
+    <div class="keys deskonly">
+      <kbd>1 2</kbd><span>Switch to Zone A · Zone B</span>
+      <kbd>W A S D</kbd><span>Move at running pace (arrow keys work too), hold <kbd>Shift</kbd> to sprint</span>
+      <kbd>Mouse</kbd><span>Look around: click the view to lock the mouse, <kbd>Esc</kbd> to release</span>
+      <kbd>F</kbd><span>Walk ↔ fly (<kbd>E</kbd>/<kbd>Space</kbd> up, <kbd>Q</kbd> down)</span>
+      <kbd>M</kbd><span>Enlarge the map · click the map to go to that spot</span>
+      <kbd>O R</kbd><span>View from above · back to start</span>
+    </div>
+    <button id="start" disabled>Loading…</button>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}</script>
+<script type="module">
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshBVH } from 'three-mesh-bvh';
+{
+const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.922,"x1":160.903,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.9,30.92,16.21]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":1.03,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA3.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb","sky":true,"links":[{"x":147.16,"y":-28.28,"floor":-3.75,"face":312,"w":3.2,"h":3.6,"to":"B","tx":-11.8,"ty":1.4,"tfloor":-0.12,"th":90,"t1":"Zone B · Level 220 ▶","t2":"Ramp continues here (not scanned) · walk in","arrive":"Arrived at Zone B (Level 220) · portal behind you leads back"}]},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb","links":[{"x":-13.7,"y":1.4,"floor":-0.1,"face":90,"w":3.2,"h":3.6,"to":"A","tx":145.0,"ty":-26.8,"tfloor":-3.94,"th":312,"t1":"◀ Zone A · Entrance","t2":"Ramp up to the entrance · walk in","arrive":"Arrived at Zone A (Entrance) · portal behind you leads to Zone B"}]}},"tex":{"wallD":"tex/wall_d.jpg","wallN":"tex/wall_n.jpg","floorD":"tex/floor_d.jpg","floorN":"tex/floor_n.jpg","wallSize":2.0,"floorSize":2.5}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
+const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, SPRINT = 11, FLY = 14;
+const $ = s => document.querySelector(s);
+const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
+const isTouch = matchMedia('(pointer:coarse)').matches || (('ontouchstart' in window) && Math.min(innerWidth, innerHeight) < 900);
+if (isTouch) document.body.classList.add('touch');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.25 : 1.5));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.6;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d0c0a);
+scene.fog = new THREE.FogExp2(0x0d0c0a, 0.016);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 3000); camera.rotation.order = 'YXZ'; scene.add(camera);
+const hemi = new THREE.HemisphereLight(0xefe6d8, 0x4a4238, 2.6); scene.add(hemi);
+const lamp = new THREE.SpotLight(0xfff0d6, 3.2, 0, 0.8, 0.65, 0); lamp.position.set(0.2, -0.15, 0); camera.add(lamp);
+lamp.target.position.set(0, -0.2, -1); camera.add(lamp.target);
+const glow = new THREE.PointLight(0xffe6c4, 0.9, 0, 0); camera.add(glow);
+/* sky dome + sun for zones that have an outdoor part; blended in by how much open sky is above the camera */
+const SUN = new THREE.Vector3(0.45, 0.62, -0.64).normalize();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x3b78c4) }, hor: { value: new THREE.Color(0xd3e4f1) }, gnd: { value: new THREE.Color(0x4f5a45) }, sunDir: { value: SUN } },
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sunDir; varying vec3 vDir; void main(){ vec3 d = normalize(vDir); float h = d.y; vec3 c = mix(hor, top, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(hor, gnd, clamp(-h * 5.0, 0.0, 1.0)); float s = max(dot(d, sunDir), 0.0); c += vec3(1.0, 0.94, 0.82) * (pow(s, 900.0) * 3.0 + pow(s, 10.0) * 0.16); gl_FragColor = vec4(c, 1.0); \n#include <colorspace_fragment>\n}'
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat); sky.renderOrder = -1; sky.frustumCulled = false; sky.visible = false; scene.add(sky);
+const sun = new THREE.DirectionalLight(0xfff1dc, 0); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun); scene.add(sun.target);
+const C_DARK = new THREE.Color(0x0d0c0a), C_HAZE = new THREE.Color(0xc9dbe9), H_SKY0 = new THREE.Color(0xefe6d8), H_SKY1 = new THREE.Color(0xcfe2ff), H_GND0 = new THREE.Color(0x4a4238), H_GND1 = new THREE.Color(0x6d5d45);
+let skyZone = false, outAmt = 0, outTarget = 0, outT = 0, fogBase = 0.012, hemiBase = 2.6;
+const UP = new THREE.Vector3(0, 1, 0);
+function applyOutdoor() {
+  const o = skyZone ? outAmt : 0;
+  scene.fog.color.copy(C_DARK).lerp(C_HAZE, o); scene.background.copy(scene.fog.color);
+  scene.fog.density = fogBase + (Math.min(fogBase, 0.0035) - fogBase) * o;
+  hemi.color.copy(H_SKY0).lerp(H_SKY1, o); hemi.groundColor.copy(H_GND0).lerp(H_GND1, o); hemi.intensity = hemiBase + (3.4 - hemiBase) * o;
+  sun.intensity = 2.4 * o; lamp.intensity = 3.2 - 2.2 * o; sky.visible = skyZone && o > 0.01;
+}
+/* real rock grain from a dense scan of zone A, laid on walls and floors (world-space triplanar, colour + bump) */
+const TEXCFG = CFG.tex || null; let detailTex = null; const detailOn = { value: 1 };
+function texURL(n) { const el = document.getElementById('tex-b64-' + n); return el ? 'data:image/jpeg;base64,' + el.textContent.replace(/\s+/g, '') : TEXCFG[n]; }
+function loadDetail() {
+  if (detailTex || !TEXCFG) return detailTex;
+  const L = new THREE.TextureLoader(), an = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const t = n => { const x = L.load(texURL(n)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.colorSpace = THREE.NoColorSpace; x.anisotropy = an; return x; };
+  return (detailTex = { wallD: t('wallD'), wallN: t('wallN'), floorD: t('floorD'), floorN: t('floorN') });
+}
+function addDetail(mat, k = 1) {
+  const T = loadDetail(); if (!T) return;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { tWallD: { value: T.wallD }, tWallN: { value: T.wallN }, tFloorD: { value: T.floorD }, tFloorN: { value: T.floorN },
+      dScale: { value: new THREE.Vector2(1 / TEXCFG.wallSize, 1 / TEXCFG.floorSize) }, dOn: detailOn, dK: { value: k } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNrm;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWallD, tWallN, tFloorD, tFloorN; uniform vec2 dScale; uniform float dOn, dK; varying vec3 vWPos; varying vec3 vWNrm;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  vec3 dN = normalize(vWNrm); vec3 dW = pow(abs(dN), vec3(4.0)); dW /= (dW.x + dW.y + dW.z);
+  float dFl = smoothstep(0.45, 0.8, dN.y);
+  vec2 uvX = vec2(vWPos.z, vWPos.y) * dScale.x, uvZ = vec2(vWPos.x, vWPos.y) * dScale.x + 0.37;
+  vec2 uvYw = vec2(vWPos.x, vWPos.z) * dScale.x + 0.61, uvYf = vec2(vWPos.x, vWPos.z) * dScale.y;
+  vec3 dCol = texture2D(tWallD, uvX).rgb * dW.x + texture2D(tWallD, uvZ).rgb * dW.z
+            + mix(texture2D(tWallD, uvYw).rgb, texture2D(tFloorD, uvYf).rgb, dFl) * dW.y;
+  float dFade = dOn * dK * (1.0 - 0.7 * smoothstep(8.0, 45.0, distance(vWPos, cameraPosition)));
+  diffuseColor.rgb *= mix(vec3(1.0), dCol * 2.0, dFade);
+  if (!gl_FrontFacing) diffuseColor.rgb *= 0.65;   // outer side of a scanned surface (portal stubs, gaps in walls) reads as rock in shade`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  {
+    vec3 tX = texture2D(tWallN, uvX).xyz * 2.0 - 1.0, tZ = texture2D(tWallN, uvZ).xyz * 2.0 - 1.0;
+    vec3 tY = mix(texture2D(tWallN, uvYw).xyz, texture2D(tFloorN, uvYf).xyz, dFl) * 2.0 - 1.0;
+    tX.xy *= dFade; tY.xy *= dFade; tZ.xy *= dFade;
+    vec3 nB = dN;
+    #ifdef USE_NORMALMAP_OBJECTSPACE
+    nB = normalize((vec4(normal, 0.0) * viewMatrix).xyz);     // baked high-res normal, back to world space
+    #endif
+    vec3 nX = vec3(tX.xy + nB.zy, abs(tX.z) * nB.x), nY = vec3(tY.xy + nB.xz, abs(tY.z) * nB.y), nZ = vec3(tZ.xy + nB.xy, abs(tZ.z) * nB.z);
+    vec3 nW = normalize(nX.zyx * dW.x + nY.xzy * dW.y + nZ.xyz * dW.z);
+    normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+  }`);
+  };
+}
+
+const toThree = (x, y, z) => new THREE.Vector3(x, z, -y);
+let colliders = [], fillMats = [], ZK = null, C = null, fillOn = false;
+const zs = {};
+const pos = new THREE.Vector3(), lastSafe = new THREE.Vector3();
+let yaw = 0, pitch = 0, vy = 0, fly = false, started = false, locked = false, safeT = 0;
+const keys = {}, inp = { x: 0, y: 0 }; let trail = [];
+const DOWN = new THREE.Vector3(0, -1, 0), ray = new THREE.Ray(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
+function hitFirst(o, d, far) {
+  ray.origin.copy(o); ray.direction.copy(d); let best = null;
+  for (const b of colliders) { const h = b.raycastFirst(ray, THREE.DoubleSide, 0, far); if (h && h.distance <= far && (!best || h.distance < best.distance)) best = h; }
+  return best;
+}
+function floorBelow(X, Z, fromY) {
+  ray.origin.set(X, fromY, Z); ray.direction.copy(DOWN); let hits = [];
+  for (const b of (ZK && zs[ZK] ? zs[ZK].scanCol : colliders)) hits = hits.concat(b.raycast(ray, THREE.DoubleSide, 0, 400));
+  hits.sort((a, b) => a.distance - b.distance);
+  const h = hits.find(h => h.face.normal.y > 0.35);
+  return h ? fromY - h.distance : null;
+}
+function placeAt(X, Z, floorY, headingDeg) {
+  pos.set(X, floorY + EYE, Z); vy = 0; lastSafe.copy(pos); if (trail.length && trail[trail.length - 1]) trail.push(null);
+  if (headingDeg !== undefined) yaw = -headingDeg * Math.PI / 180;
+  pitch = 0;
+  setFly(false);
+}
+function setFly(on) {
+  if (!on && terrAuto) setTerrain(true);
+  fly = on; document.body.classList.toggle('flying', on);
+  fogBase = on ? 0.0012 : 0.012; hemiBase = on ? 4.2 : 2.6; applyOutdoor();
+}
+
+/* ---------- zones: loading and switching ---------- */
+const zoneState = k => zs[k] || (zs[k] = { colliders: [], scanCol: [], terrCol: [], terr: [], fillMats: [], trail: [], group: null, img: null, promise: null, saved: null, prog: null });
+const pause = () => new Promise(r => setTimeout(r, 0));
+async function getBytes(k, prog) {
+  const el = document.getElementById('model-b64-' + k);
+  if (el) {
+    await pause();
+    const b64 = el.textContent.replace(/\s+/g, ''); const out = new Uint8Array(Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0));
+    const CH = 4 * 1024 * 1024; let o = 0;
+    for (let i = 0; i < b64.length; i += CH) { const bin = atob(b64.slice(i, i + CH)); for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j); prog(i / b64.length); await pause(); }
+    return out.buffer;
+  }
+  const Z = CFG.zones[k], url = isTouch && Z.modelM ? Z.modelM : Z.model;
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0;
+  if (!r.body || !total) { const b = await r.arrayBuffer(); prog(1); return b; }
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog(Math.min(1, got / total)); }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+  return buf.buffer;
+}
+function loadZone(k) {
+  const s = zoneState(k);
+  if (s.promise) return s.promise;
+  const tell = (f, m) => { if (s.prog) s.prog(f, m); };
+  s.promise = getBytes(k, f => tell(f * 0.88))
+    .then(buf => { tell(0.9, 'Reading the model…'); return new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)); })
+    .then(gltf => new Promise(res => { tell(0.94, 'Preparing the tunnel walls…'); setTimeout(() => {
+      gltf.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
+        const src = o.material, baked = !!(src && src.map), hd = /_hd/.test(o.name) || /_hd/.test(o.parent && o.parent.name || '');
+        const mat = new THREE.MeshStandardMaterial(baked
+          ? { map: src.map, normalMap: src.normalMap || null, normalMapType: THREE.ObjectSpaceNormalMap, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 }
+          : { vertexColors: true, roughness: 0.93, metalness: 0, emissive: 0xd23aa0, emissiveIntensity: 0 });
+        if (baked) { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); src.map.anisotropy = an; if (src.normalMap) src.normalMap.anisotropy = an; }
+        if (src && src !== mat) src.dispose();
+        if (/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '')) {   // terrain seen from below (through a gap in a tunnel wall) stays dark
+          mat.side = THREE.DoubleSide; mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.06;').replace('#include <fog_fragment>', '#include <fog_fragment>\n  if (!gl_FrontFacing) gl_FragColor.rgb = vec3(0.012, 0.011, 0.010);'); };   // inside the hill: always dark, never fogged to haze
+        }
+        if (!(/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || ''))) mat.side = THREE.DoubleSide;   // scanned surfaces are drawn from both sides
+        o.material = mat; if (isFill) s.fillMats.push(mat);
+        if (!(/terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || ''))) addDetail(mat, hd ? 0.35 : baked ? 0.75 : 1);
+        o.geometry.boundsTree = new MeshBVH(o.geometry);
+        const isTerr = /terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '');
+        if (isTerr) { s.terr.push(o); s.terrCol.push(o.geometry.boundsTree); } else s.scanCol.push(o.geometry.boundsTree);
+      });
+      s.colliders = s.scanCol.concat(s.terrCol); s.group = gltf.scene; res(s);
+    }, 30); }))
+    .catch(e => { s.promise = null; throw e; });
+  return s.promise;
+}
+function zoneImg(k) {
+  const s = zoneState(k); if (s.img) return s.img;
+  const img = s.img = new Image(); img.onload = () => { if (k === ZK) drawMap(); };
+  const mm = document.getElementById('minimap-b64-' + k);
+  img.src = mm ? 'data:image/jpeg;base64,' + mm.textContent.trim() : CFG.zones[k].minimap;
+  return img;
+}
+function progressUI(f, msg) {
+  if (!started) { $('#pbar').style.width = (f * 100).toFixed(1) + '%'; if (msg) $('#pmsg').textContent = msg; }
+  else { $('#zlbar').style.width = (f * 100).toFixed(1) + '%'; if (msg) $('#zlmsg').textContent = msg; }
+}
+function setZoneUI(k) {
+  const Z = CFG.zones[k];
+  document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === k));
+  document.title = `Mine Explorer · ${Z.title} ${Z.sub}`;
+    $('#mapbox').style.setProperty('--ar', (Z.map.w / Z.map.h).toFixed(3)); zoneImg(k); sizeMap();
+  renderer.toneMappingExposure = (Z.exposure || 1.6) * 1.1;
+  skyZone = !!Z.sky; outAmt = outTarget = 0; applyOutdoor();
+}
+let ticket = 0;
+async function switchZone(k) {
+  if (!CFG.zones[k]) return;
+  if (k === ZK && zs[k] && zs[k].group && zs[k].group.parent) return;
+  if (ZK && zs[ZK] && zs[ZK].group) { if (zs[ZK].group.parent) zs[ZK].saved = { p: pos.clone(), yaw, pitch }; scene.remove(zs[ZK].group); }
+  colliders = []; fillMats = []; setFly(false);
+  ZK = k; C = CFG.zones[k]; const s = zoneState(k); trail = s.trail; setZoneUI(k);
+  const my = ++ticket;
+  s.prog = (f, m) => { if (my === ticket) progressUI(f, m); };
+  if (!started) { const b = $('#start'); b.disabled = true; b.textContent = 'Loading…'; progressUI(0, `Loading ${C.title} (${C.sub})…`); }
+  else if (!s.group) { $('#zltitle').textContent = `${C.title} · ${C.sub}`; progressUI(0, 'Loading the model…'); $('#zload').classList.add('on'); }
+  try { await loadZone(k); }
+  catch (e) { if (my === ticket) { progressUI(0, 'Could not load the model: ' + (e && e.message || e)); $('#zload').classList.remove('on'); if (started) toast('Could not load · please tap again'); } return; }
+  if (my !== ticket) return;
+  scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats; setTerrain(true); if (!s.portals) buildPortals(s);
+  for (const m of fillMats) m.emissiveIntensity = fillOn ? 0.55 : 0;
+  if (s.saved) { pos.copy(s.saved.p); lastSafe.copy(pos); yaw = s.saved.yaw; pitch = s.saved.pitch; vy = 0; }
+  else { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); }
+  $('#zload').classList.remove('on');
+  if (!started) {
+    progressUI(1, isTouch ? 'Ready · hold your phone sideways for the best view.' : 'Ready · after starting, click the view to lock the mouse.');
+    const b = $('#start'); b.disabled = false; b.textContent = `Start exploring ${C.title}`;
+  } else toast(`${C.title} · ${C.sub}`);
+}
+document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { switchZone(b.dataset.z); if (started && !isTouch) canvas.focus(); }));
+
+/* ---------- input ---------- */
+function tryLock() { if (isTouch) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+function goFull() {
+  try {
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const p = req && req.call(el);
+    const lockO = () => { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => {}); } catch (_) {} };
+    if (p && p.then) p.then(lockO).catch(() => {}); else lockO();
+  } catch (_) {}
+}
+function checkOrient() { $('#rotate').classList.toggle('on', isTouch && started && innerHeight > innerWidth * 1.1); }
+$('#start').addEventListener('click', () => { started = true; $('#gate').style.display = 'none'; canvas.focus(); if (isTouch) { goFull(); setTimeout(checkOrient, 600); } else tryLock(); });
+canvas.addEventListener('click', () => { if (started && !locked) tryLock(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked); });
+const look = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * k)); };
+document.addEventListener('mousemove', e => { if (locked) look(e.movementX, e.movementY, 0.0022); });
+let drag = null, stick = null, runToggle = false, autoRun = false, upHeld = false, downHeld = false, bumpT = 0;
+const JR = 62, joy = $('#joy'), knob = $('#joy i');
+canvas.addEventListener('pointerdown', e => {
+  if (!started || locked) return;
+  if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && !stick) {
+    stick = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.classList.add('on'); document.body.classList.add('joying');
+  } else if (!drag) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (e.pointerType === 'touch') document.body.classList.add('looked'); }
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, e.pointerType === 'touch' ? 0.0058 : 0.004); drag.x = e.clientX; drag.y = e.clientY; }
+  if (stick && e.pointerId === stick.id) {
+    let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy);
+    if (d > JR) { dx *= JR / d; dy *= JR / d; }
+    const m = Math.min(1, d / JR), k = m < 0.12 ? 0 : (m - 0.12) / 0.88 / Math.max(m, 1e-6);
+    inp.x = dx / JR * k; inp.y = -dy / JR * k;
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+  }
+});
+const endPtr = e => {
+  if (drag && e.pointerId === drag.id) drag = null;
+  if (stick && e.pointerId === stick.id) { stick = null; inp.x = inp.y = 0; joy.classList.remove('on'); knob.style.transform = ''; document.body.classList.remove('joying'); }
+};
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function canFull() { const el = document.documentElement; return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (el.requestFullscreen || el.webkitRequestFullscreen)); }
+function toggleFull() {
+  if (isFull()) { const x = document.exitFullscreen || document.webkitExitFullscreen; try { x && x.call(document); } catch (_) {} }
+  else if (canFull()) goFull();
+  else toast('This browser cannot go full screen (iPhone Safari). Turn your phone sideways for more room.');
+  canvas.focus();
+}
+function updFull() { const on = isFull(); $('#fullbtn').setAttribute('aria-pressed', on); $('#fslabel').textContent = on ? 'Exit full screen' : 'Full screen'; }
+$('#fullbtn').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', updFull); document.addEventListener('webkitfullscreenchange', updFull);
+addEventListener('resize', checkOrient);
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+const actions = { Digit1: () => switchZone(CFG.order[0]), Digit2: () => switchZone(CFG.order[1]), KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyT: toggleTerrain, KeyR: () => { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true; if (!e.repeat && actions[e.code] && started) actions[e.code]();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+/* portals between zones: where the scan stops but the real ramp carries on to the other zone */
+const portalMats = []; let portalBusy = false;
+(() => { const d = document.createElement('div'); d.id = 'pflash';
+  d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 50%,rgba(220,250,255,.95),rgba(60,190,255,.75) 45%,rgba(10,30,60,.9))';
+  document.body.appendChild(d); })();
+function archPts(w, h, n) {          // doorway outline: straight sides, round top (left foot -> top -> right foot)
+  const r = w / 2, hs = h - r, pts = [];
+  for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector3(-r, hs * i / 6, 0));
+  for (let i = 1; i < n; i++) { const a = Math.PI - Math.PI * i / n; pts.push(new THREE.Vector3(Math.cos(a) * r, hs + Math.sin(a) * r, 0)); }
+  for (let i = 6; i >= 0; i--) pts.push(new THREE.Vector3(r, hs * i / 6, 0));
+  return pts;
+}
+function labelTex(t1, t2) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(8,20,30,.78)'; g.beginPath(); g.roundRect(8, 8, 1008, 240, 36); g.fill();
+  g.strokeStyle = 'rgba(110,225,255,.9)'; g.lineWidth = 6; g.stroke();
+  const F = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  g.fillStyle = '#eafcff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 92px ${F}`; g.fillText(t1, 512, 100); g.font = `500 44px ${F}`; g.fillStyle = '#9fe6ff'; g.fillText(t2, 512, 192);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function buildPortals(s) {
+  s.portals = [];
+  for (const L of (C.links || [])) {
+    const grp = new THREE.Group(), w = L.w || 3, h = L.h || 3.5, r = w / 2, hs = h - r;
+    const shape = new THREE.Shape(); shape.moveTo(-r, 0); shape.lineTo(-r, hs); shape.absarc(0, hs, r, Math.PI, 0, true); shape.lineTo(r, 0); shape.lineTo(-r, 0);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      uniforms: { t: { value: Math.random() * 10 }, sz: { value: new THREE.Vector2(w, h) }, c1: { value: new THREE.Color(0x0b5fa8) }, c2: { value: new THREE.Color(0x63e6ff) } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float t; uniform vec2 sz; uniform vec3 c1; uniform vec3 c2; varying vec2 vP; void main(){ vec2 p = (vP - vec2(0.0, sz.y * 0.5)) / (sz * 0.5); float r = length(p); float a = atan(p.y, p.x); float s1 = sin(a * 3.0 + r * 9.0 - t * 2.2) * 0.5 + 0.5; float s2 = sin(a * 5.0 - r * 15.0 + t * 3.3) * 0.5 + 0.5; vec3 col = mix(c1, c2, s1 * 0.65 + s2 * 0.35) * (0.55 + 0.8 * s1 * s2) + vec3(0.85, 0.97, 1.0) * pow(max(0.0, 1.0 - r), 5.0) * 0.9; gl_FragColor = vec4(col, 0.86); \n#include <colorspace_fragment>\n}' });
+    portalMats.push(mat);
+    const surf = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), mat); surf.renderOrder = 2; grp.add(surf);
+    const curve = new THREE.CatmullRomCurve3(archPts(w, h, 24), false, 'catmullrom', 0.2);
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.09, 10), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false, fog: false })));
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.2, 10), new THREE.MeshBasicMaterial({ color: 0x1aa7e0, transparent: true, opacity: 0.28, toneMapped: false, fog: false, depthWrite: false })));
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), new THREE.MeshBasicMaterial({ map: labelTex(L.t1, L.t2), transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide }));
+    lab.position.set(0, h + 0.55, 0.02); grp.add(lab);
+    const glowL = new THREE.PointLight(0x5fd6ff, 4, 11, 1.2); glowL.position.set(0, h * 0.5, 1.0); grp.add(glowL);
+    const f = L.face * Math.PI / 180, n = new THREE.Vector3(Math.sin(f), 0, -Math.cos(f));
+    grp.position.set(L.x, L.floor, -L.y); grp.rotation.y = Math.PI - f;
+    s.group.add(grp); s.portals.push({ L, c: grp.position.clone(), n, side: new THREE.Vector3(-n.z, 0, n.x), w, h });
+  }
+}
+function checkPortals() {
+  const s = ZK && zs[ZK]; if (fly || portalBusy || !s || !s.portals) return;
+  for (const P of s.portals) {
+    const dx = pos.x - P.c.x, dz = pos.z - P.c.z, along = dx * P.n.x + dz * P.n.z, lat = dx * P.side.x + dz * P.side.z, fy = pos.y - EYE - P.c.y;
+    if (along < 0.7 && along > -1.2 && Math.abs(lat) < P.w / 2 + 0.2 && fy > -1.5 && fy < P.h) { usePortal(P.L); return; }
+  }
+}
+async function usePortal(L) {
+  portalBusy = true; const fl = $('#pflash'); fl.style.opacity = '1';
+  await new Promise(r => setTimeout(r, 260));
+  await switchZone(L.to);
+  if (ZK === L.to && colliders.length) { placeAt(L.tx, -L.ty, L.tfloor, L.th); toast(L.arrive); }
+  setTimeout(() => { fl.style.opacity = '0'; }, 150);
+  setTimeout(() => { portalBusy = false; }, 1500);
+}
+function drawPortalMarks(P, w) {
+  for (const L of (C.links || [])) {
+    const [a, b] = P(L.x, -L.y), s = Math.max(5, w / 90);
+    mctx.fillStyle = '#5fd6ff'; mctx.strokeStyle = '#06202c'; mctx.lineWidth = 2;
+    mctx.beginPath(); mctx.moveTo(a, b - s); mctx.lineTo(a + s, b); mctx.lineTo(a, b + s); mctx.lineTo(a - s, b); mctx.closePath(); mctx.fill(); mctx.stroke();
+  }
+}
+let terrOn = true, terrAuto = false;
+function setTerrain(on, auto) {
+  terrOn = on; terrAuto = !on && !!auto; const s = ZK && zs[ZK]; if (!s) return;
+  for (const m of s.terr) m.visible = on; colliders = on ? s.scanCol.concat(s.terrCol) : s.scanCol;
+}
+function toggleTerrain() { if (!C || !C.sky) return; setTerrain(!terrOn); toast(terrOn ? 'Surrounding terrain on' : 'Surrounding terrain hidden · the whole tunnel network is visible'); }
+function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); }
+function overview() {
+  if (!C) return; const b = C.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2, ext = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]);
+  setFly(true); pos.copy(toThree(cx, cy - ext * 0.44, b.max[2] + ext * 0.46)); yaw = 0; pitch = -0.8;
+  if (C.sky && terrOn) { setTerrain(false, true); toast('Overview · fly mode · surrounding terrain hidden'); } else toast('Overview · fly mode');
+}
+$('#bigbtn').onclick = toggleBig;
+mapC.addEventListener('click', e => {
+  if (!colliders.length) return;
+  if (isTouch && !$('#mapbox').classList.contains('big')) { toggleBig(); return; }
+  const r = mapC.getBoundingClientRect(), M = C.map;
+  const x = M.x0 + (e.clientX - r.left) / r.width * (M.x1 - M.x0), y = M.y1 - (e.clientY - r.top) / r.height * (M.y1 - M.y0);
+  const f = floorBelow(x, -y, C.bounds.max[2] + 10);
+  if (f === null) { toast('No floor at that spot'); return; }
+  placeAt(x, -y, f);
+  if (isTouch) toggleBig();
+});
+
+/* ---------- movement ---------- */
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), nrm = new THREE.Vector3();
+const RING = [...Array(8)].map((_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4)));
+function readKeys() {
+  let x = 0, y = 0;
+  if (keys.KeyW || keys.ArrowUp) y += 1; if (keys.KeyS || keys.ArrowDown) y -= 1;
+  if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyA || keys.ArrowLeft) x -= 1;
+  return stick ? { x: inp.x, y: inp.y } : { x, y };
+}
+function update(dt) {
+  const k = readKeys(), shift = keys.ShiftLeft || keys.ShiftRight;  // running pace by default on PC and phone; Shift sprints on PC
+  fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  if (fly) {
+    const f3 = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+    mv.set(0, 0, 0).addScaledVector(f3, k.y).addScaledVector(right, k.x);
+    if (keys.KeyE || keys.Space || upHeld) mv.y += 1; if (keys.KeyQ || keys.KeyC || downHeld) mv.y -= 1;
+    if (mv.lengthSq() > 1) mv.normalize(); pos.addScaledVector(mv, FLY * (shift ? 3 : 1) * dt); return;
+  }
+  mv.set(0, 0, 0).addScaledVector(fwd, k.y).addScaledVector(right, k.x);
+  if (mv.lengthSq() > 1) mv.normalize(); mv.multiplyScalar((shift && !isTouch ? SPRINT : RUN) * dt);
+  const feet = pos.y - EYE;
+  for (let it = 0; it < 3 && mv.lengthSq() > 1e-10; it++) {
+    const len = mv.length(); _d.copy(mv).divideScalar(len); let hit = null;
+    for (const h of [STEP + 0.05, 1.0, 1.6]) { _o.set(pos.x, feet + h, pos.z); const t = hitFirst(_o, _d, len + RAD); if (t && (!hit || t.distance < hit.distance)) hit = t; }
+    if (!hit) { pos.add(mv); break; }
+    const adv = Math.max(0, hit.distance - RAD); pos.addScaledVector(_d, adv);
+    if (isTouch && it === 0 && adv < len * 0.3 && performance.now() - bumpT > 600) { bumpT = performance.now(); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} }
+    nrm.copy(hit.face.normal); nrm.y = 0; if (nrm.lengthSq() < 1e-6) break; nrm.normalize(); if (nrm.dot(_d) > 0) nrm.negate();
+    mv.copy(_d).multiplyScalar(len - adv); mv.addScaledVector(nrm, -mv.dot(nrm));
+  }
+  for (const r of RING) { _o.set(pos.x, feet + 1.0, pos.z); const t = hitFirst(_o, r, RAD); if (t) pos.addScaledVector(r, -(RAD - t.distance)); }
+  _o.copy(pos); const g = hitFirst(_o, DOWN, EYE + 40);
+  let grounded = false;
+  if (g) {
+    const target = pos.y - g.distance + EYE;
+    if (target >= pos.y - 0.03) { pos.y += (target - pos.y) * Math.min(1, dt * 12); vy = 0; grounded = true; }
+    else { vy -= 9.8 * dt; pos.y += vy * dt; if (pos.y <= target) { pos.y = target; vy = 0; grounded = true; } }
+  } else { vy -= 9.8 * dt; pos.y += vy * dt; }
+  safeT = grounded ? safeT + dt : 0; if (safeT > 0.6) lastSafe.copy(pos);
+  if (pos.y < C.bounds.min[2] - 25) { pos.copy(lastSafe); vy = 0; toast('You fell through a gap: back to your last position'); }
+}
+
+/* ---------- minimap ---------- */
+function drawMap() {
+  if (!C) return; const M = C.map, w = mapC.width, h = mapC.height, mapImg = zoneState(ZK).img;
+  mctx.fillStyle = '#14120f'; mctx.fillRect(0, 0, w, h);
+  if (mapImg && mapImg.complete && mapImg.naturalWidth) mctx.drawImage(mapImg, 0, 0, w, h);
+  const P = (X, Z) => [(X - M.x0) / (M.x1 - M.x0) * w, (M.y1 + Z) / (M.y1 - M.y0) * h];
+  if (trail.length > 1) {
+    mctx.strokeStyle = 'rgba(255,90,31,.55)'; mctx.lineWidth = Math.max(1.5, w / 400); mctx.beginPath();
+    let pen = false; for (const t of trail) { if (!t) { pen = false; continue; } const [a, b] = P(t[0], t[1]); pen ? mctx.lineTo(a, b) : mctx.moveTo(a, b); pen = true; } mctx.stroke();
+  }
+  drawPortalMarks(P, w);
+  if (!colliders.length) return;
+  const [px, py] = P(pos.x, pos.z), ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), R = Math.max(26, w / 14), s = Math.max(5, w / 110);
+  const g = mctx.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, 'rgba(255,224,170,.55)'); g.addColorStop(1, 'rgba(255,224,170,0)');
+  mctx.fillStyle = g; mctx.beginPath(); mctx.moveTo(px, py); mctx.arc(px, py, R, ang - 0.6, ang + 0.6); mctx.closePath(); mctx.fill();
+  mctx.fillStyle = '#ff5a1f'; mctx.strokeStyle = '#140c07'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(px, py, s, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+}
+function sizeMap() {
+  const r = mapC.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), w = Math.round(r.width * dpr);
+  if (!C || !w) return; mapC.width = w; mapC.height = Math.round(w * C.map.h / C.map.w); drawMap();
+}
+const roMap = new ResizeObserver(sizeMap); roMap.observe(mapC);
+
+/* ---------- loop ---------- */
+function sizeView() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', sizeView); sizeView();
+switchZone(CFG.order[0]);
+const clock = new THREE.Clock(); let mapT = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  for (const m of portalMats) m.uniforms.t.value += dt;
+  if (started && colliders.length) {
+    update(dt); checkPortals();
+    const last = trail[trail.length - 1];
+    if (!fly && (!last || Math.hypot(pos.x - last[0], pos.z - last[1]) > 0.6)) { trail.push([pos.x, pos.z]); if (trail.length > 5000) trail.shift(); }
+  }
+  camera.position.copy(pos); camera.rotation.set(pitch, yaw, 0);
+  if (skyZone && colliders.length) {
+    outT += dt; if (outT > 0.2) { outT = 0; outTarget = hitFirst(pos, UP, 60) ? 0 : 1; }
+    if (Math.abs(outTarget - outAmt) > 0.002) { outAmt += (outTarget - outAmt) * Math.min(1, dt * 1.6); applyOutdoor(); }
+    sky.position.copy(pos);
+  }
+  renderer.render(scene, camera);
+  mapT += dt;
+  if (mapT > 0.08) { mapT = 0; drawMap(); }
+});
+}
+
+</script>
+</body>
+</html>

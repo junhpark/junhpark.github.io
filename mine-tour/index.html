@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d0c0a">
-<title>Mine Explorer</title>
+<title>MDI 갱도 탐험</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm field instrument, few words, numbers first
    IDEA: a miner's cap-lamp view with a survey plan sheet clipped to the corner
@@ -16,12 +16,12 @@
    LAYOUT: full-bleed view, readout top-left, plan top-right, tool strip bottom; stacks smaller under 600px */
 :root{color-scheme:dark;--bg:#0d0c0a;--panel:rgba(22,20,17,.86);--line:rgba(236,230,220,.16);--ink:#ece6dc;--dim:#a79f93;--hv:#ff5a1f;--fill:#d23aa0}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 .panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(6px)}
-#hud{top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));padding:8px 8px 8px 14px;display:flex;align-items:center;gap:14px}
-#hud h1{margin:0;white-space:nowrap;font:600 22px/1.1 "Barlow Condensed","IBM Plex Sans",sans-serif;letter-spacing:.01em}
-#mode{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--hv);color:#140c07;font:600 13px/1.5 "IBM Plex Sans",sans-serif;vertical-align:2px}
+#hud{top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));padding:12px 14px;width:min(300px,calc(100vw - 28px))}
+#hud h1{margin:0 0 6px;font:600 20px/1.1 "Barlow Condensed","IBM Plex Sans KR",sans-serif;letter-spacing:.01em}
+#mode{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--hv);color:#140c07;font:600 13px/1.5 "IBM Plex Sans KR",sans-serif;vertical-align:2px}
 .read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;margin-top:6px}
 .read b{display:block;font:600 22px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .read span{font-size:13px;color:var(--dim)}
@@ -29,19 +29,19 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 #mapbox{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));padding:8px;width:min(340px,42vw,calc(48vh * var(--ar,1.5)))}
 #mapbox.big{top:calc(64px + env(safe-area-inset-top));width:min(1100px,calc(100vw - 28px),calc((100vh - 130px) * var(--ar,1.5)))}
 #map{display:block;width:100%;height:auto;border-radius:6px;cursor:crosshair;background:#14120f}
-.maphead{display:none;justify-content:flex-end;margin:0 2px 6px}#mapbox.big .maphead{display:flex}
+.maphead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 6px;font-size:13px;color:var(--dim)}
 #bar{left:50%;bottom:14px;transform:translateX(-50%);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 28px)}
-button,select{font:600 14px/1 "IBM Plex Sans",sans-serif;color:var(--ink);background:#26221d;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button,select{font:600 14px/1 "IBM Plex Sans KR",sans-serif;color:var(--ink);background:#26221d;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
 button:hover,select:hover{border-color:rgba(236,230,220,.4)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hv);outline-offset:2px}
 button[aria-pressed=true]{background:var(--hv);color:#140c07;border-color:var(--hv)}
-#fullbtn{display:inline-flex;align-items:center;gap:7px}#hireslink{display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;white-space:nowrap}#hireslink:hover{border-color:#5fd6ff;color:#5fd6ff}#fullbtn svg{width:17px;height:17px;flex:none}#fullbtn[aria-pressed=true]{background:#26221d;color:var(--ink);border-color:var(--line)}
+#fillbtn[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
 .small{min-height:30px;padding:0 9px;font-size:13px}
 label.exp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);padding:0 6px}
 input[type=range]{accent-color:var(--hv);width:110px}
 #gate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,226,180,.10),rgba(13,12,10,.92) 60%);z-index:5}
 #gate .card{width:min(520px,calc(100vw - 32px));padding:26px 26px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-#gate h2{margin:0 0 4px;font:600 36px/1.05 "Barlow Condensed","IBM Plex Sans",sans-serif}
+#gate h2{margin:0 0 4px;font:600 36px/1.05 "Barlow Condensed","IBM Plex Sans KR",sans-serif}
 #gate p{margin:6px 0;color:var(--dim)}
 .prog{height:6px;border-radius:99px;background:#2b2621;overflow:hidden;margin:16px 0 6px}
 .prog i{display:block;height:100%;width:0;background:var(--hv);transition:width .2s}
@@ -70,7 +70,7 @@ body.locked #hint{display:block}
 #rotate{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:14px;display:none;z-index:4;pointer-events:none;text-align:center}
 #rotate.on{display:block}
 .touchonly{display:none}.touch .touchonly{display:revert}.touch .keys.touchonly{display:grid}.touch .deskonly{display:none}
-.touch #hud{padding:5px 5px 5px 12px;gap:10px}.touch #hud h1{font-size:18px}.touch #fullbtn{min-height:36px;padding:0 10px;font-size:13px}.touch .read{grid-template-columns:repeat(3,auto);gap:0 12px;margin-top:3px}
+.touch #hud{padding:7px 10px;width:auto}.touch #hud h1{font-size:15px;margin:0}.touch .read{grid-template-columns:repeat(3,auto);gap:0 12px;margin-top:3px}
 .touch .read b{font-size:17px}.touch .read span{font-size:11px}.touch #floorline,.touch #hint{display:none!important}
 .touch #mapbox{width:min(230px,30vw,calc(46vh * var(--ar,1.5)));padding:5px}.touch .maphead{display:none}.touch #mapbox.big{width:min(920px,calc(100vw - 28px))}.touch #mapbox.big .maphead{display:flex}
 .touch #bar{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:4px;gap:3px;flex-wrap:nowrap}.touch #bar button,.touch #bar select{min-height:38px;padding:0 9px;font-size:13px}.touch #bar select{max-width:84px}.touch label.exp{display:none}
@@ -79,89 +79,101 @@ body.locked #hint{display:block}
 .touch button,.touch select{-webkit-tap-highlight-color:transparent}.touch .tb:focus,.touch .tb:focus-visible{outline:none}
 .touch .tb[aria-pressed="true"]{background:var(--hv);color:#1a0f08;border-color:transparent}
 #rotate{word-break:keep-all}.touch #mode{display:none}
-@media (orientation:portrait){.touch #bar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px)}.touch #mapbox{top:calc(120px + env(safe-area-inset-top))}}
+@media (orientation:portrait){.touch #bar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px)}.touch #mapbox{top:calc(150px + env(safe-area-inset-top))}}
 .touch #toast{top:auto;bottom:calc(24px + env(safe-area-inset-bottom))}
 .mapopen #bar,.mapopen #joyhint,.mapopen #tbtns,.mapopen #lookhint,.mapopen #hud{display:none!important}
 .legend{display:none;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
 .legend.on{display:flex}.legend i{width:12px;height:12px;border-radius:3px;background:var(--fill)}
 @media (max-width:600px){
-  #hud h1{font-size:18px}.read b{font-size:18px}#floorline{display:none}
-  #mapbox{width:150px;padding:5px}
+  #hud{padding:9px 11px;width:200px}#hud h1{font-size:17px}.read b{font-size:18px}#floorline{display:none}
+  #mapbox{width:150px;padding:5px}.maphead span{display:none}
   #bar{bottom:8px;gap:4px;padding:6px}button,select{min-height:38px;padding:0 9px;font-size:13px}label.exp{display:none}
 }
 @media (prefers-reduced-motion:reduce){.prog i,#toast{transition:none}}
 
-/* zone switch: top centre on desktop, under the title on phones */
+/* zone switch: top centre on desktop, head of the readout on phones */
 #zones{top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px;display:flex;gap:4px;z-index:4}
 #zones button,.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;font-size:15px}
 #zones small,.seg small{font-weight:400;font-size:12px;opacity:.75}
 #zones button[aria-pressed=true] small,.seg button[aria-pressed=true] small{opacity:.85}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.seg button{justify-content:center;min-height:44px}
-.nofill #fillbtn,.nofill #legend{display:none!important}
+.nofill #fillbtn,.nofill #legend,.nosky #terrbtn{display:none!important}
 #zload{left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 18px;width:min(320px,calc(100vw - 40px));display:none;z-index:6;text-align:center}
-#zload.on{display:block}#zload b{font:600 22px/1.1 "Barlow Condensed","IBM Plex Sans",sans-serif}#zload span{font-size:13px;color:var(--dim)}#zload .prog{margin:12px 0 6px}
-.touch #zones{top:calc(68px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));transform:none;padding:3px;gap:3px}
-.mapopen #zones{display:none!important}
-.touch #zones button{min-height:34px;padding:0 10px;font-size:13px;gap:4px}.touch #zones small{font-size:11px}
+#zload.on{display:block}#zload b{font:600 22px/1.1 "Barlow Condensed","IBM Plex Sans KR",sans-serif}#zload span{font-size:13px;color:var(--dim)}#zload .prog{margin:12px 0 6px}
+.touch #zones{position:static;transform:none;background:none;border:0;padding:0;backdrop-filter:none;margin:0 0 3px;gap:3px}
+.touch #zones button{min-height:32px;padding:0 9px;font-size:13px;gap:4px}.touch #zones small{font-size:11px}
+.touch #ztitle{display:none}.touch #hud h1{display:none}
 #gate .card{max-height:calc(100dvh - 20px);overflow:auto}
-@media (max-height:500px){.touch #gate .keys{display:none!important}.touch #gate p{margin:4px 0}.touch #gate .prog{margin:10px 0 4px}#start{margin-top:10px}}
 .touch #gate .card{padding:16px 18px}.touch #gate h2{font-size:26px}.touch #gate .keys{margin-top:8px;font-size:13px}.touch .seg{margin-top:8px}.touch .seg button{min-height:40px}
+#hireslink{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);color:inherit;text-decoration:none;font-size:13px;white-space:nowrap}#hireslink:hover{border-color:#5fd6ff;color:#5fd6ff}body.touch #hireslink{display:none}
+#oldver{color:inherit;opacity:.75;font-size:13px}
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="3D tunnel view"></canvas>
+<canvas id="view" tabindex="0" aria-label="갱도 3D 화면"></canvas>
 <div id="cross"></div>
 
-<section id="hud" class="panel">
-  <h1>Mine Explorer</h1>
-  <button id="fullbtn" aria-pressed="false" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fslabel">Full screen</span></button>
-  <a id="hireslink" href="hires/" title="Zone A high-res comparison (WebGPU virtual geometry)">High-res ✦</a>
+<section id="hud" class="panel" aria-live="off">
+  <h1><span id="ztitle">MDI 갱도</span> <span id="mode">걷기</span></h1>
+  <div class="read">
+    <div><b id="rx">–</b><span>X (m)</span></div>
+    <div><b id="ry">–</b><span>Y (m)</span></div>
+    <div><b id="rz">–</b><span>표고 (m)</span></div>
+  </div>
+  <div id="floorline">눈높이 1.7 m · 방위 <span id="rh">–</span></div>
+  <div class="legend" id="legend"><i></i>보간면(스캔 데이터 없음)</div>
 </section>
 
 <section id="mapbox" class="panel">
-  <div class="maphead"><button class="small" id="bigbtn" aria-pressed="false" title="Close map (M)">Close</button></div>
-  <canvas id="map" width="680" height="440" aria-label="Map: tap a tunnel to go there"></canvas>
+  <div class="maphead"><span><span class="deskonly">평면도 · 클릭해서 이동</span><span class="touchonly">가고 싶은 곳을 탭하세요</span></span><button class="small" id="bigbtn" aria-pressed="false" title="지도 크게 (M)">크게</button></div>
+  <canvas id="map" width="680" height="440" aria-label="미니맵"></canvas>
 </section>
 
-<div id="zones" class="panel" role="group" aria-label="Choose a zone">
-  <button data-z="A" aria-pressed="false" title="1">Zone A<small>Entrance</small></button>
-  <button data-z="B" aria-pressed="false" title="2">Zone B<small>Level 220</small></button>
-</div>
+<div id="zones" class="panel" role="group" aria-label="바로 가기"></div>
+
+<nav id="bar" class="panel" aria-label="도구">
+  <button id="flybtn" class="deskonly" aria-pressed="false" title="F">비행</button>
+  <button id="lampbtn" aria-pressed="true" title="L"><span class="deskonly">헤드램프</span><span class="touchonly">램프</span></button>
+  <button id="fillbtn" aria-pressed="false" title="H"><span class="deskonly">보간면 표시</span><span class="touchonly">보간</span></button>
+  <button id="terrbtn" aria-pressed="true" title="T"><span class="deskonly">지형</span><span class="touchonly">지형</span></button>
+  <button id="overbtn" class="deskonly" title="O"><span class="deskonly">전체 보기</span><span class="touchonly">조감</span></button>
+  <button id="fullbtn" class="touchonly" aria-label="전체화면">⛶</button>
+  <select id="places" aria-label="위치로 이동"></select>
+  <label class="exp">밝기 <input id="exp" type="range" min="0.4" max="4" step="0.05" value="1.6"></label>
+  <a id="hireslink" href="https://claude.ai/artifact/1ZzKNm78sUmLXUhw6peWb7" target="_top" title="A구역 고해상도 비교 (WebGPU 가상 지오메트리, PC 전용)">고해상도 ✦</a>
+</nav>
 
 <div id="joy" aria-hidden="true"><i></i></div>
-<div id="joyhint" aria-hidden="true">Left thumb<br>to move</div>
-<div id="lookhint" aria-hidden="true">Drag on the right to look around</div>
-<div id="rotate">Turn your phone sideways for a wider view</div>
+<div id="joyhint" aria-hidden="true">왼쪽 엄지로<br>이동</div>
+<div id="lookhint" aria-hidden="true">오른쪽을 끌어서 둘러보기</div>
+<div id="rotate">가로로 돌리면 더 넓게 보입니다</div>
 <div id="toast" role="status"></div>
-<div id="zload" class="panel" role="status"><b id="zltitle">Loading</b><div class="prog"><i id="zlbar"></i></div><span id="zlmsg"></span></div>
-<div id="hint">Mouse locked · press <kbd>Esc</kbd> to use the map and buttons</div>
+<div id="zload" class="panel" role="status"><b id="zltitle">불러오는 중</b><div class="prog"><i id="zlbar"></i></div><span id="zlmsg"></span></div>
+<div id="hint">마우스 고정 중 · <kbd>Esc</kbd> 로 풀면 지도·버튼을 쓸 수 있습니다</div>
 
 <div id="gate">
   <div class="card">
-    <h2>Mine Explorer</h2>
-    <p>Walk through 3D scans of Korea’s smart-mining test-mine tunnels. Pick a zone to start; you can switch between Zone A and Zone B at any time with the zone buttons.</p>
-    <div id="gzones" class="seg" role="group" aria-label="Starting zone">
-      <button data-z="A" aria-pressed="false">Zone A<small>Entrance</small></button>
-      <button data-z="B" aria-pressed="false">Zone B<small>Level 220</small></button>
-    </div>
+    <h2>MDI 갱도 탐험</h2>
+    <p>2024·25년 측량 스캔(200ML·220ML)으로 만든 광산 전체를 하나로 이어 걸어 다닙니다. 갱구 밖 지형은 1:5,000 수치지도로 만들었습니다. 시작할 곳을 고르세요 — 탐험 중에도 화면 위 버튼으로 바로 옮겨 갈 수 있습니다.</p>
+    <div id="gzones" class="seg" role="group" aria-label="시작할 곳"></div>
     <div class="prog"><i id="pbar"></i></div>
-    <p id="pmsg">Loading the model…</p>
+    <p id="pmsg">모델 불러오는 중…</p>
     <div class="keys touchonly">
-      <kbd>Left thumb</kbd><span>A joystick appears where you touch. Push further to go faster</span>
-      <kbd>Right thumb</kbd><span>Drag the screen to look around (both thumbs at once is fine)</span>
-      <kbd>Map</kbd><span>Tap the map at the top right to enlarge it, then tap where you want to go</span>
-      <kbd>Zones</kbd><span>Switch between Zone A and Zone B with the buttons at the top left</span>
-      <kbd>Full screen</kbd><span>Tap the button next to the title for a bigger view</span>
+      <kbd>왼쪽 엄지</kbd><span>누른 자리에 조이스틱이 생깁니다. 많이 밀수록 빨라집니다</span>
+      <kbd>오른쪽 엄지</kbd><span>화면을 끌어서 둘러보기 (두 손가락 동시 사용 가능)</span>
+      <kbd>지도</kbd><span>오른쪽 위 지도를 탭해 크게 → 가고 싶은 곳을 탭하면 이동</span>
+      <kbd>바로 가기</kbd><span>왼쪽 위 버튼으로 갱구 · 200ML · 램프 · 220ML 이동</span>
     </div>
     <div class="keys deskonly">
-      <kbd>1 2</kbd><span>Switch to Zone A · Zone B</span>
-      <kbd>W A S D</kbd><span>Move at running pace (arrow keys work too), hold <kbd>Shift</kbd> to sprint</span>
-      <kbd>Mouse</kbd><span>Look around: click the view to lock the mouse, <kbd>Esc</kbd> to release</span>
-      <kbd>F</kbd><span>Walk ↔ fly (<kbd>E</kbd>/<kbd>Space</kbd> up, <kbd>Q</kbd> down)</span>
-      <kbd>M</kbd><span>Enlarge the map · click the map to go to that spot</span>
-      <kbd>O R</kbd><span>View from above · back to start</span>
+      <kbd>1 2 3 4</kbd><span>갱구 · 200ML · 램프 · 220ML 바로 가기</span>
+      <kbd>W A S D</kbd><span>이동 (기본 달리기 속도, 방향키도 가능), <kbd>Shift</kbd> 더 빠르게</span>
+      <kbd>마우스</kbd><span>둘러보기 — 화면 클릭 시 시점 고정, <kbd>Esc</kbd> 해제</span>
+      <kbd>F</kbd><span>걷기 ↔ 비행 (<kbd>E</kbd>/<kbd>Space</kbd> 위, <kbd>Q</kbd> 아래)</span>
+      <kbd>M</kbd><span>지도 크게 · 지도를 클릭하면 그 위치로 이동</span>
+      <kbd>L T O R</kbd><span>헤드램프 · 지형 숨기기/보이기 · 전체 보기 · 처음 위치</span>
     </div>
-    <button id="start" disabled>Loading…</button>
+    <button id="start" disabled>불러오는 중</button>
+    <p style="margin:10px 0 0;text-align:center"><a id="oldver" href="ab.html" target="_top">이전 버전 (A구역 · B구역 따로) ↗</a></p>
   </div>
 </div>
 
@@ -172,7 +184,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 {
-const CFG = {"order":["A","B"],"zones":{"A":{"map":{"x0":-103.922,"x1":160.903,"y0":-248.305,"y1":34.92,"w":1500,"h":1604},"bounds":{"min":[-99.92,-244.31,-5.66],"max":[156.9,30.92,16.21]},"places":[{"name":"SW junction","x":-29.25,"y":-165.25,"floor":-1.09,"heading":40},{"name":"South end","x":-19.75,"y":-222.25,"floor":1.7,"heading":0},{"name":"West upper drift","x":-49.75,"y":-210.75,"floor":4.64,"heading":0},{"name":"North ramp","x":-5.75,"y":-109.75,"floor":4.75,"heading":10},{"name":"East link drift","x":48.25,"y":-130.25,"floor":-2.94,"heading":35},{"name":"NE drift","x":92.75,"y":-47.25,"floor":-3.01,"heading":30},{"name":"Outside the portal","x":6.25,"y":-68.75,"floor":10.33,"heading":-20}],"exposure":1.03,"title":"Zone A","sub":"Entrance","fill":true,"minimap":"minimapA3.jpg","model":"zoneA/model.glb","modelM":"zoneA/model_mobile.glb","sky":true,"links":[{"x":147.16,"y":-28.28,"floor":-3.75,"face":312,"w":3.2,"h":3.6,"to":"B","tx":-11.8,"ty":1.4,"tfloor":-0.12,"th":90,"t1":"Zone B · Level 220 ▶","t2":"Ramp continues here (not scanned) · walk in","arrive":"Arrived at Zone B (Level 220) · portal behind you leads back"}]},"B":{"map":{"x0":-29.188,"x1":232.436,"y0":-135.327,"y1":35.678,"w":1600,"h":1046},"bounds":{"min":[-25.19,-131.33,-6.48],"max":[228.44,31.68,12.46]},"places":[{"name":"Central junction","x":100.53,"y":-29.65,"floor":0.55,"heading":0},{"name":"West drift","x":19.67,"y":-29.98,"floor":1.01,"heading":-90},{"name":"South ramp","x":134.99,"y":-95.2,"floor":-0.5,"heading":180},{"name":"East end","x":195.1,"y":-49.77,"floor":1.64,"heading":90},{"name":"North drift","x":109.66,"y":11.59,"floor":4.59,"heading":0}],"title":"Zone B","sub":"Level 220","fill":true,"minimap":"minimap.jpg","model":"model.glb","modelM":"model_mobile.glb","links":[{"x":-13.7,"y":1.4,"floor":-0.1,"face":90,"w":3.2,"h":3.6,"to":"A","tx":145.0,"ty":-26.8,"tfloor":-3.94,"th":312,"t1":"◀ Zone A · Entrance","t2":"Ramp up to the entrance · walk in","arrive":"Arrived at Zone A (Entrance) · portal behind you leads to Zone B"}]}},"tex":{"wallD":"tex/wall_d.jpg","wallN":"tex/wall_n.jpg","floorD":"tex/floor_d.jpg","floorN":"tex/floor_n.jpg","wallSize":2.0,"floorSize":2.5}};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
+const CFG = {"order":["W"],"zones":{"W":{"map":{"x0":-582.0,"x1":581.0,"y0":-274.0,"y1":276.0,"w":2200,"h":1040},"bounds":{"min":[-556.62,-248.7,-19.0],"max":[555.7,250.06,41.51]},"places":[{"name":"갱구 앞 (지상)","x":-443.72,"y":-65.74,"floor":11.35,"heading":216.0},{"name":"주 갱구 안쪽","x":-453.64,"y":-83.04,"floor":9.06,"heading":201.4},{"name":"200ML · 남서 교차부","x":-433.13,"y":-168.16,"floor":1.21,"heading":13.9},{"name":"200ML · 북쪽 경사로","x":-436.46,"y":-107.91,"floor":6.57,"heading":343.9},{"name":"200ML · 동쪽 연결 갱도","x":-379.0,"y":-102.63,"floor":-1.09,"heading":8.9},{"name":"200ML · 북동 갱도","x":-375.62,"y":-8.52,"floor":-2.9,"heading":3.9},{"name":"200ML · 남쪽 갱도 끝","x":-399.48,"y":-215.1,"floor":4.59,"heading":333.9},{"name":"200ML · 서쪽 위층 갱도","x":-431.46,"y":-217.95,"floor":7.72,"heading":333.9},{"name":"220ML 가는 갱도 (옛 포털 자리)","x":-337.73,"y":32.83,"floor":-4.16,"heading":285.9},{"name":"램프 (200 → 220ML)","x":207.37,"y":-122.89,"floor":10.18,"heading":83.1},{"name":"220ML · 중앙 교차부","x":118.23,"y":-183.54,"floor":26.07,"heading":174.8},{"name":"220ML · 동쪽 갱도","x":198.73,"y":-175.91,"floor":26.81,"heading":84.8},{"name":"220ML · 북서 경사로","x":78.0,"y":-121.36,"floor":25.67,"heading":354.8},{"name":"220ML · 서쪽 갱도 끝","x":22.23,"y":-172.04,"floor":27.37,"heading":264.8},{"name":"220ML · 남쪽 갱도","x":112.85,"y":-225.45,"floor":30.24,"heading":174.8},{"name":"200ML · 서쪽 끝","x":-552.75,"y":-159.65,"floor":3.86,"heading":92.3},{"name":"200ML · 동쪽 끝","x":554.15,"y":-185.79,"floor":9.64,"heading":285.5},{"name":"200ML · 북쪽 끝","x":75.88,"y":247.38,"floor":2.19,"heading":159.9},{"name":"200ML · 남쪽 끝","x":126.3,"y":-244.74,"floor":1.18,"heading":14.6}],"exposure":1.05,"title":"MDI 광산","sub":"200ML · 220ML","fill":false,"sky":true,"links":[],"minimap":"world/minimap_world.jpg","sizes":[9015300,8960780,8960344,8619068],"sizesM":[9498492,3428764],"models":["world/web_scan0.glb","world/web_scan1.glb","world/web_scan2.glb","world/web_terrain.glb"],"modelsM":["world/mob_scan0.glb","world/mob_terrain.glb"]}},"tex":{"wallD":"tex/wall_d.jpg","wallN":"tex/wall_n.jpg","floorD":"tex/floor_d.jpg","floorN":"tex/floor_n.jpg","wallSize":2.0,"floorSize":2.5},"jumps":[{"t":"갱구","s":"지상","place":0},{"t":"200ML","s":"남서 교차부","place":2},{"t":"램프","s":"200→220","place":9},{"t":"220ML","s":"중앙 교차부","place":10}]};   // { order:[...], zones:{ A:{title,sub,fill,map,bounds,places,model,modelM,minimap}, B:{...} } }
 const EYE = 1.7, RAD = 0.35, STEP = 0.55, WALK = 2.4, RUN = 6.5, SPRINT = 11, FLY = 14;
 const $ = s => document.querySelector(s);
 const canvas = $('#view'), mapC = $('#map'), mctx = mapC.getContext('2d');
@@ -266,12 +278,14 @@ function hitFirst(o, d, far) {
   for (const b of colliders) { const h = b.raycastFirst(ray, THREE.DoubleSide, 0, far); if (h && h.distance <= far && (!best || h.distance < best.distance)) best = h; }
   return best;
 }
-function floorBelow(X, Z, fromY) {
+function floorBelow(X, Z, fromY, near) {
   ray.origin.set(X, fromY, Z); ray.direction.copy(DOWN); let hits = [];
   for (const b of (ZK && zs[ZK] ? zs[ZK].scanCol : colliders)) hits = hits.concat(b.raycast(ray, THREE.DoubleSide, 0, 400));
   hits.sort((a, b) => a.distance - b.distance);
-  const h = hits.find(h => h.face.normal.y > 0.35);
-  return h ? fromY - h.distance : null;
+  const ups = hits.filter(h => h.face.normal.y > 0.35); if (!ups.length) return null;
+  if (near === undefined) return fromY - ups[0].distance;
+  let best = ups[0]; for (const h of ups) if (Math.abs(fromY - h.distance - near) < Math.abs(fromY - best.distance - near)) best = h;   // two levels overlap: keep to the level you are on
+  return fromY - best.distance;
 }
 function placeAt(X, Z, floorY, headingDeg) {
   pos.set(X, floorY + EYE, Z); vy = 0; lastSafe.copy(pos); if (trail.length && trail[trail.length - 1]) trail.push(null);
@@ -281,23 +295,29 @@ function placeAt(X, Z, floorY, headingDeg) {
 }
 function setFly(on) {
   if (!on && terrAuto) setTerrain(true);
-  fly = on; document.body.classList.toggle('flying', on);
+  camera.near = on ? 0.5 : 0.05; camera.updateProjectionMatrix();
+  fly = on; $('#flybtn').setAttribute('aria-pressed', on); $('#mode').textContent = on ? '비행' : '걷기'; document.body.classList.toggle('flying', on);
   fogBase = on ? 0.0012 : 0.012; hemiBase = on ? 4.2 : 2.6; applyOutdoor();
 }
 
 /* ---------- zones: loading and switching ---------- */
 const zoneState = k => zs[k] || (zs[k] = { colliders: [], scanCol: [], terrCol: [], terr: [], fillMats: [], trail: [], group: null, img: null, promise: null, saved: null, prog: null });
 const pause = () => new Promise(r => setTimeout(r, 0));
-async function getBytes(k, prog) {
-  const el = document.getElementById('model-b64-' + k);
-  if (el) {
-    await pause();
-    const b64 = el.textContent.replace(/\s+/g, ''); const out = new Uint8Array(Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0));
-    const CH = 4 * 1024 * 1024; let o = 0;
-    for (let i = 0; i < b64.length; i += CH) { const bin = atob(b64.slice(i, i + CH)); for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j); prog(i / b64.length); await pause(); }
-    return out.buffer;
-  }
-  const Z = CFG.zones[k], url = isTouch && Z.modelM ? Z.modelM : Z.model;
+async function b64buf(el, prog) {
+  await pause();
+  const b64 = el.textContent.replace(/\s+/g, ''); const out = new Uint8Array(Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0));
+  const CH = 4 * 1024 * 1024; let o = 0;
+  for (let i = 0; i < b64.length; i += CH) { const bin = atob(b64.slice(i, i + CH)); for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j); prog(i / b64.length); await pause(); }
+  return out.buffer;
+}
+async function getParts(k, prog) {          // a zone is several GLB files (underground parts + terrain), loaded together
+  const els = [...document.querySelectorAll(`script[id^="model-b64-${k}-"]`)];
+  if (els.length) { const out = []; for (let i = 0; i < els.length; i++) out.push(await b64buf(els[i], f => prog((i + f) / els.length))); return out; }
+  const Z = CFG.zones[k], urls = isTouch && Z.modelsM ? Z.modelsM : Z.models, sizes = (isTouch && Z.modelsM ? Z.sizesM : Z.sizes) || urls.map(() => 1);
+  const tot = sizes.reduce((a, b) => a + b, 0), got = urls.map(() => 0);
+  return Promise.all(urls.map((u, i) => getBytes(u, f => { got[i] = f * sizes[i]; prog(got.reduce((a, b) => a + b, 0) / tot); })));
+}
+async function getBytes(url, prog) {
   const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
   const total = +r.headers.get('content-length') || 0;
   if (!r.body || !total) { const b = await r.arrayBuffer(); prog(1); return b; }
@@ -310,10 +330,11 @@ function loadZone(k) {
   const s = zoneState(k);
   if (s.promise) return s.promise;
   const tell = (f, m) => { if (s.prog) s.prog(f, m); };
-  s.promise = getBytes(k, f => tell(f * 0.88))
-    .then(buf => { tell(0.9, 'Reading the model…'); return new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)); })
-    .then(gltf => new Promise(res => { tell(0.94, 'Preparing the tunnel walls…'); setTimeout(() => {
-      gltf.scene.traverse(o => {
+  s.promise = getParts(k, f => tell(f * 0.86))
+    .then(bufs => { tell(0.88, '모델 해석 중…'); return Promise.all(bufs.map(buf => new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)))); })
+    .then(gltfs => new Promise(res => { tell(0.92, '충돌 데이터 만드는 중… (갱도 전체라 몇 초 걸립니다)'); setTimeout(() => {
+      const root = new THREE.Group(); for (const g of gltfs) root.add(g.scene);
+      root.traverse(o => {
         if (!o.isMesh) return;
         const isFill = /interpolated/.test(o.name) || /interpolated/.test(o.parent && o.parent.name || '');
         const src = o.material, baked = !!(src && src.map), hd = /_hd/.test(o.name) || /_hd/.test(o.parent && o.parent.name || '');
@@ -332,7 +353,7 @@ function loadZone(k) {
         const isTerr = /terrain/.test(o.name) || /terrain/.test(o.parent && o.parent.name || '');
         if (isTerr) { s.terr.push(o); s.terrCol.push(o.geometry.boundsTree); } else s.scanCol.push(o.geometry.boundsTree);
       });
-      s.colliders = s.scanCol.concat(s.terrCol); s.group = gltf.scene; res(s);
+      s.colliders = s.scanCol.concat(s.terrCol); s.group = root; res(s);
     }, 30); }))
     .catch(e => { s.promise = null; throw e; });
   return s.promise;
@@ -350,10 +371,11 @@ function progressUI(f, msg) {
 }
 function setZoneUI(k) {
   const Z = CFG.zones[k];
-  document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === k));
-  document.title = `Mine Explorer · ${Z.title} ${Z.sub}`;
-    $('#mapbox').style.setProperty('--ar', (Z.map.w / Z.map.h).toFixed(3)); zoneImg(k); sizeMap();
-  renderer.toneMappingExposure = (Z.exposure || 1.6) * 1.1;
+  $('#ztitle').textContent = Z.title; document.title = `MDI 갱도 탐험 · ${Z.title}`;
+  document.body.classList.toggle('nofill', !Z.fill); document.body.classList.toggle('nosky', !Z.sky); $('#legend').classList.toggle('on', fillOn && Z.fill);
+  $('#places').innerHTML = '<option value="">' + (isTouch ? '위치' : '위치로 이동…') + '</option>' + Z.places.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+  $('#mapbox').style.setProperty('--ar', (Z.map.w / Z.map.h).toFixed(3)); zoneImg(k); sizeMap();
+  renderer.toneMappingExposure = (Z.exposure || 1.6) * 1.1; $('#exp').value = renderer.toneMappingExposure;
   skyZone = !!Z.sky; outAmt = outTarget = 0; applyOutdoor();
 }
 let ticket = 0;
@@ -365,10 +387,10 @@ async function switchZone(k) {
   ZK = k; C = CFG.zones[k]; const s = zoneState(k); trail = s.trail; setZoneUI(k);
   const my = ++ticket;
   s.prog = (f, m) => { if (my === ticket) progressUI(f, m); };
-  if (!started) { const b = $('#start'); b.disabled = true; b.textContent = 'Loading…'; progressUI(0, `Loading ${C.title} (${C.sub})…`); }
-  else if (!s.group) { $('#zltitle').textContent = `${C.title} · ${C.sub}`; progressUI(0, 'Loading the model…'); $('#zload').classList.add('on'); }
+  if (!started) { const b = $('#start'); b.disabled = true; b.textContent = '불러오는 중'; progressUI(0, '광산 전체 모델 불러오는 중…'); }
+  else if (!s.group) { $('#zltitle').textContent = `${C.title} · ${C.sub}`; progressUI(0, '모델 불러오는 중…'); $('#zload').classList.add('on'); }
   try { await loadZone(k); }
-  catch (e) { if (my === ticket) { progressUI(0, 'Could not load the model: ' + (e && e.message || e)); $('#zload').classList.remove('on'); if (started) toast('Could not load · please tap again'); } return; }
+  catch (e) { if (my === ticket) { progressUI(0, '모델을 불러오지 못했습니다: ' + (e && e.message || e)); $('#zload').classList.remove('on'); if (started) toast('불러오지 못했습니다 · 다시 눌러 보세요'); } return; }
   if (my !== ticket) return;
   scene.add(s.group); colliders = s.colliders; fillMats = s.fillMats; setTerrain(true); if (!s.portals) buildPortals(s);
   for (const m of fillMats) m.emissiveIntensity = fillOn ? 0.55 : 0;
@@ -376,11 +398,26 @@ async function switchZone(k) {
   else { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); }
   $('#zload').classList.remove('on');
   if (!started) {
-    progressUI(1, isTouch ? 'Ready · hold your phone sideways for the best view.' : 'Ready · after starting, click the view to lock the mouse.');
-    const b = $('#start'); b.disabled = false; b.textContent = `Start exploring ${C.title}`;
+    progressUI(1, isTouch ? '준비 완료 · 휴대폰은 가로로 들면 가장 편합니다.' : '준비 완료 · 시작하면 화면을 클릭해 시점을 고정하세요.');
+    const b = $('#start'); b.disabled = false; b.textContent = '탐험 시작';
+    const p0 = C.places[((CFG.jumps || [])[startJ] || { place: 0 }).place]; placeAt(p0.x, -p0.y, p0.floor, p0.heading);
   } else toast(`${C.title} · ${C.sub}`);
 }
-document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { switchZone(b.dataset.z); if (started && !isTouch) canvas.focus(); }));
+let startJ = 0;
+function buildJumps() {
+  const J = CFG.jumps || [], mk = () => J.map((j, i) => `<button data-j="${i}" aria-pressed="${i === startJ}" title="${i + 1}">${j.t}<small>${j.s}</small></button>`).join('');
+  $('#zones').innerHTML = mk(); $('#gzones').innerHTML = mk();
+  document.querySelectorAll('[data-j]').forEach(b => b.addEventListener('click', () => jump(+b.dataset.j)));
+}
+function jump(i) {
+  const j = (CFG.jumps || [])[i]; if (!j || !C) return; const p = C.places[j.place];
+  if (!started) { startJ = i; document.querySelectorAll('#gzones [data-j]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.j === i)); if (colliders.length) placeAt(p.x, -p.y, p.floor, p.heading); return; }
+  document.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.j === i));
+  placeAt(p.x, -p.y, p.floor, p.heading); toast(p.name); if (!isTouch) canvas.focus();
+}
+buildJumps();
+$('#places').addEventListener('change', e => { const p = C.places[+e.target.value]; if (p) { document.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', false)); placeAt(p.x, -p.y, p.floor, p.heading); toast(p.name); } e.target.value = ''; canvas.focus(); });
+if (isTouch) $('#hud').prepend($('#zones'));
 
 /* ---------- input ---------- */
 function tryLock() { if (isTouch) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -422,20 +459,10 @@ const endPtr = e => {
   if (drag && e.pointerId === drag.id) drag = null;
   if (stick && e.pointerId === stick.id) { stick = null; inp.x = inp.y = 0; joy.classList.remove('on'); knob.style.transform = ''; document.body.classList.remove('joying'); }
 };
-function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-function canFull() { const el = document.documentElement; return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (el.requestFullscreen || el.webkitRequestFullscreen)); }
-function toggleFull() {
-  if (isFull()) { const x = document.exitFullscreen || document.webkitExitFullscreen; try { x && x.call(document); } catch (_) {} }
-  else if (canFull()) goFull();
-  else toast('This browser cannot go full screen (iPhone Safari). Turn your phone sideways for more room.');
-  canvas.focus();
-}
-function updFull() { const on = isFull(); $('#fullbtn').setAttribute('aria-pressed', on); $('#fslabel').textContent = on ? 'Exit full screen' : 'Full screen'; }
-$('#fullbtn').addEventListener('click', toggleFull);
-document.addEventListener('fullscreenchange', updFull); document.addEventListener('webkitfullscreenchange', updFull);
+$('#fullbtn').addEventListener('click', goFull);
 addEventListener('resize', checkOrient);
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-const actions = { Digit1: () => switchZone(CFG.order[0]), Digit2: () => switchZone(CFG.order[1]), KeyF: () => { if (!isTouch) setFly(!fly); }, KeyM: toggleBig, KeyO: overview, KeyT: toggleTerrain, KeyR: () => { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('Back to start'); } };
+const actions = { Digit1: () => jump(0), Digit2: () => jump(1), Digit3: () => jump(2), Digit4: () => jump(3), KeyF: () => { if (!isTouch) setFly(!fly); }, KeyL: toggleLamp, KeyH: toggleFill, KeyT: toggleTerrain, KeyM: toggleBig, KeyO: overview, KeyR: () => { const p = C.places[0]; placeAt(p.x, -p.y, p.floor, p.heading); toast('처음 위치'); } };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -443,6 +470,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+window.__dbg = { look(y, p) { yaw = y; pitch = p; }, go(X, Y, f, h) { placeAt(X, -Y, f, h); }, zone: () => ZK, detail(v) { detailOn.value = v; }, state: () => ({ outAmt, terrOn, sky: sky.visible }) };
 
 /* portals between zones: where the scan stops but the real ramp carries on to the other zone */
 const portalMats = []; let portalBusy = false;
@@ -513,23 +541,28 @@ let terrOn = true, terrAuto = false;
 function setTerrain(on, auto) {
   terrOn = on; terrAuto = !on && !!auto; const s = ZK && zs[ZK]; if (!s) return;
   for (const m of s.terr) m.visible = on; colliders = on ? s.scanCol.concat(s.terrCol) : s.scanCol;
+  $('#terrbtn').setAttribute('aria-pressed', on);
 }
-function toggleTerrain() { if (!C || !C.sky) return; setTerrain(!terrOn); toast(terrOn ? 'Surrounding terrain on' : 'Surrounding terrain hidden · the whole tunnel network is visible'); }
-function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); }
+function toggleTerrain() { if (!C || !C.sky) return; setTerrain(!terrOn); toast(terrOn ? '지형 표시' : '지형 숨김 · 갱도 전체가 보입니다'); }
+function toggleLamp() { lamp.visible = glow.visible = !lamp.visible; $('#lampbtn').setAttribute('aria-pressed', lamp.visible); }
+function toggleFill() { if (!C || !C.fill) return; fillOn = !fillOn; $('#fillbtn').setAttribute('aria-pressed', fillOn); $('#legend').classList.toggle('on', fillOn); for (const m of fillMats) m.emissiveIntensity = fillOn ? 0.55 : 0; }
+function toggleBig() { if (document.pointerLockElement) document.exitPointerLock(); const on = !$('#mapbox').classList.contains('big'); $('#mapbox').classList.toggle('big', on); document.body.classList.toggle('mapopen', on && isTouch); $('#bigbtn').setAttribute('aria-pressed', on); $('#bigbtn').textContent = on ? '작게' : '크게'; }
 function overview() {
   if (!C) return; const b = C.bounds, cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2, ext = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]);
   setFly(true); pos.copy(toThree(cx, cy - ext * 0.44, b.max[2] + ext * 0.46)); yaw = 0; pitch = -0.8;
-  if (C.sky && terrOn) { setTerrain(false, true); toast('Overview · fly mode · surrounding terrain hidden'); } else toast('Overview · fly mode');
+  if (C.sky && terrOn) { setTerrain(false, true); toast('전체 보기 · 비행 모드 · 지형은 잠시 숨김 (T)'); } else toast('전체 보기 · 비행 모드');
 }
-$('#bigbtn').onclick = toggleBig;
+$('#flybtn').onclick = () => setFly(!fly); $('#lampbtn').onclick = toggleLamp; $('#fillbtn').onclick = toggleFill; $('#terrbtn').onclick = toggleTerrain;
+$('#overbtn').onclick = overview; $('#bigbtn').onclick = toggleBig;
+$('#exp').oninput = e => { renderer.toneMappingExposure = +e.target.value; };
 mapC.addEventListener('click', e => {
   if (!colliders.length) return;
   if (isTouch && !$('#mapbox').classList.contains('big')) { toggleBig(); return; }
   const r = mapC.getBoundingClientRect(), M = C.map;
   const x = M.x0 + (e.clientX - r.left) / r.width * (M.x1 - M.x0), y = M.y1 - (e.clientY - r.top) / r.height * (M.y1 - M.y0);
-  const f = floorBelow(x, -y, C.bounds.max[2] + 10);
-  if (f === null) { toast('No floor at that spot'); return; }
-  placeAt(x, -y, f);
+  const f = floorBelow(x, -y, C.bounds.max[2] + 10, fly ? undefined : pos.y - EYE);
+  if (f === null) { toast('그 위치에는 바닥이 없습니다'); return; }
+  placeAt(x, -y, f); toast(`이동: X ${x.toFixed(1)}, Y ${y.toFixed(1)}`);
   if (isTouch) toggleBig();
 });
 
@@ -572,7 +605,7 @@ function update(dt) {
     else { vy -= 9.8 * dt; pos.y += vy * dt; if (pos.y <= target) { pos.y = target; vy = 0; grounded = true; } }
   } else { vy -= 9.8 * dt; pos.y += vy * dt; }
   safeT = grounded ? safeT + dt : 0; if (safeT > 0.6) lastSafe.copy(pos);
-  if (pos.y < C.bounds.min[2] - 25) { pos.copy(lastSafe); vy = 0; toast('You fell through a gap: back to your last position'); }
+  if (pos.y < C.bounds.min[2] - 25) { pos.copy(lastSafe); vy = 0; toast('바닥이 뚫린 곳이라 직전 위치로 돌아왔습니다'); }
 }
 
 /* ---------- minimap ---------- */
@@ -602,7 +635,7 @@ const roMap = new ResizeObserver(sizeMap); roMap.observe(mapC);
 function sizeView() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', sizeView); sizeView();
 switchZone(CFG.order[0]);
-const clock = new THREE.Clock(); let mapT = 0;
+const clock = new THREE.Clock(); let hudT = 0, mapT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   for (const m of portalMats) m.uniforms.t.value += dt;
@@ -618,7 +651,14 @@ renderer.setAnimationLoop(() => {
     sky.position.copy(pos);
   }
   renderer.render(scene, camera);
-  mapT += dt;
+  hudT += dt; mapT += dt;
+  if (hudT > 0.1 && colliders.length) {
+    hudT = 0; $('#rx').textContent = pos.x.toFixed(1); $('#ry').textContent = (-pos.z).toFixed(1);
+    const fz = pos.y - EYE; $('#rz').textContent = fly ? '—' : (fz + 200).toFixed(1);
+    const onRamp = pos.x > 140 && pos.x < 300 && -pos.z > -140 && -pos.z < -75 && fz > 1.5 && fz < 21;
+    $('#ztitle').textContent = fly ? 'MDI 광산' : (skyZone && outAmt > 0.5) ? 'MDI · 지상' : onRamp ? 'MDI · 램프' : fz < 15 ? 'MDI · 200ML' : 'MDI · 220ML';
+    const hd = ((-yaw * 180 / Math.PI) % 360 + 360) % 360; $('#rh').textContent = Math.round(hd) + '°';
+  }
   if (mapT > 0.08) { mapT = 0; drawMap(); }
 });
 }
